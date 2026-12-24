@@ -18,11 +18,15 @@ box.grabbable(
 );
 ```
 
+Two smaller parts sit beside the core. `packages/tracking` reads poses from an external system such as Vicon, and `packages/glance` shows short messages on glasses that have no 3D display. `npm run dev:guide` combines them: the tracker knows where the box and the wearer are, so even glasses without tracking can say "25 cm to the right". Only synthetic data has been used so far.
+
 Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGENTS.md](AGENTS.md).
 
 ## 日本語
 
 空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptの箱アプリが、Webページ・WebXR・Android XR（SceneCore）で動きます。ただし確認は模擬環境までで、**実機で確かめたことはありません**。Android XR用のAPKは作れますが、端末やエミュレータで起動したことはありません。
+
+Viconなどの外部計測と、2D表示のグラスにも、Coreとは別の小さな口を用意しました（[ADR 0009](docs/adr/0009-tracking-and-glance.md)）。こちらも合成データで動かしただけです。
 
 | 読みたいこと | 資料 |
 |---|---|
