@@ -1,0 +1,10 @@
+{
+  "name": "@spatial-framework/adapter-fake",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@spatial-framework/core": "0.0.0"
+  }
+}
