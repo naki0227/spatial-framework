@@ -45,7 +45,7 @@ Cが不可な理由:
 | 掴みの終わり方の契約 | なし | こちらに残る価値 |
 | 表示のないグラス、Vicon等 | README・docsを検索して記載なし | 同左 |
 
-発表記事には「Google Antigravityが全体を書いた」「Googleの正式サポート製品ではない」とある（[Google Open Source Blog, 2026-11-03](https://opensource.googleblog.com/2026/11/introducing-three-live-ai-generated-3d-ar-webxr.html)。検索結果の要約で確認し、本文は未読）。
+発表記事には「Google Antigravityが全体を書いた」「Googleの正式サポート製品ではない」とある（[Google Open Source Blog, 2026-11-03](https://opensource.googleblog.com/2026/11/introducing-three-live-ai-generated-3d-ar-webxr.html)）。
 
 ## 依存するときのリスク
 
