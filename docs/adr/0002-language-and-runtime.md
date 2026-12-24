@@ -1,0 +1,37 @@
+# 0002 言語と実行方式
+
+- 状態: **Proposed（本人確認待ち）**
+- 日付: 2026-12-24
+
+## 条件
+同じアプリコードがブラウザ・visionOS・Android XR・Questで動く。個人＋AIで保守できる。ブラウザに余計なランタイムを持ち込まない。
+
+## 候補
+詳細は[07](../research/07-core-runtime-and-licensing.md)、反証は[09 §2](../research/09-cross-review-reasoning.md)。
+
+| 案 | 判断 | 理由 |
+|---|---|---|
+| Kotlin Multiplatform / C# | 外す | 公式ターゲットにvisionOSがない |
+| Wasm VMの組込み | 外す | Rust/C++なら直接ネイティブにでき、VMを挟む利点が薄い |
+| C++ Core | 外す | メモリ安全性と個人保守の負担 |
+| Swift共通 | 注視 | Android・Wasmの公式SDKは出たが、WebXR / Jetpack XRの実例が見つからない |
+| Rust Core | 保留 | 技術的には堅いが、共有する論理が掴みの状態遷移程度しかない。各OSの言語でアプリを書くなら同一コードにもならない |
+| 各言語へのコード生成のみ | 補助 | 型には有効。挙動まで生成しない |
+| WebView＋ブリッジ | 比較対象 | WebSpatialがこの方式 |
+| **TypeScript（アプリ＋Core）** | **推奨** | ブラウザで追加物なし。ネイティブでもJSを動かす手段が複数ある |
+
+## 決定（案）
+1. アプリとCoreはTypeScript。Coreは依存ゼロで、エンジンにもReact Nativeにも依存しない。
+2. アダプターは各OSの言語（Swift / Kotlin / TypeScript）。
+3. **ネイティブでJSを動かすホストは、PoCの段階4で測ってから決める。** 既定候補はReact Nativeのモジュール（TurboModule / Fabric）、対抗はHermesの自前埋込。
+
+調査07はHermes自前埋込を推していたが採らない。RNのvisionOS版が止まっているという却下理由は誤りで、別のforkが0.88系で続いている（09 §1.1）。Hermes本家は単体埋込みを案内しJSIを安定APIとしているため（08 項目10c）、自前埋込は技術的に可能である。ただしイベントループやデバッグなど差別化にならない部分の保守を背負う。
+
+## 欠点とリスク
+- RNのvisionOS版は、競合でもあるViroの開発元1社のforkに依存し、実績は約3か月半。
+- RNからSceneCoreを使う実例は見つかっていない。
+- visionOSではJSのJITを前提にできない。Entity全件の毎フレーム更新を禁じる。
+
+## 逆転条件
+- 自前埋込へ: fork版RNが本家から2マイナー以上遅れて止まる、またはRN導入の増分サイズが許容できず、かつ自前ホストを小さく保てると測定で確認できた。
+- Rustへ: Swift / Kotlinのネイティブアプリから直接使う目標が加わる、または高頻度の共通計算がCoreに必要になった。
