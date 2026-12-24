@@ -1,0 +1,58 @@
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -10,6 +10,7 @@
+   MeshStandardMaterial,
+   type Object3D,
+   PerspectiveCamera,
++  Plane,
+   Quaternion,
+   Raycaster,
+   Scene,
+@@ -48,6 +49,7 @@
+ let state: keyof typeof COLOR;
+ const startPosition = new Vector3();
+ const startRotation = new Quaternion();
++const holdPoint = new Vector3();
+ 
+ function become(next: typeof state) {
+   state = next;
+@@ -79,7 +81,22 @@
+ 
+ // ページ内: 左ドラッグで移動、右ドラッグで回転
+ const drag = new DragControls([box], camera, canvas);
+-drag.addEventListener("dragstart", grab);
++drag.mouseButtons.RIGHT = null;
++// DragControlsは画面に平行な面の上で動かすので、掴んだ点を通る机に平行な面で計算し直す
++const table = new Plane(new Vector3(0, 1, 0));
++const pointer = new Vector3();
++const dragOffset = new Vector3();
++drag.addEventListener("dragstart", () => {
++  grab();
++  pointer.copy(drag.raycaster.intersectObject(box)[0].point);
++  table.constant = -pointer.y;
++  dragOffset.subVectors(box.position, pointer);
++});
++drag.addEventListener("drag", () => {
++  if (drag.raycaster.ray.intersectPlane(table, pointer)) {
++    box.position.addVectors(pointer, dragOffset);
++  }
++});
+ drag.addEventListener("dragend", () => letGo(true));
+ // DragControlsはpointerleaveで離した扱いにするので、パネルの上を通っても掴み続けるように捕捉する
+ canvas.addEventListener("pointerdown", (event) => canvas.setPointerCapture(event.pointerId));
+@@ -110,7 +127,7 @@
+     if (holder || !reaches(controller)) return;
+     holder = controller;
+     grab();
+-    controller.attach(box);
++    controller.worldToLocal(holdPoint.copy(box.position));
+   });
+   // selectは正常に離したときだけ、selectendより先に届く
+   controller.addEventListener("select", () => {
+@@ -150,5 +167,6 @@
+ renderer.setAnimationLoop(() => {
+   // 追跡が切れると、three.jsはコントローラーごと箱を隠す
+   if (holder && !holder.visible) letGo(false);
++  if (holder) box.position.copy(holder.localToWorld(holdPoint.clone())).setY(HOME.y);
+   renderer.render(scene, camera);
+ });

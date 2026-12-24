@@ -1,0 +1,36 @@
+--- a/src/main/kotlin/compare/boxcarry/BoxCarryActivity.kt
++++ b/src/main/kotlin/compare/boxcarry/BoxCarryActivity.kt
+@@ -94,12 +94,10 @@
+     private suspend fun addModel(file: String, position: Vector3, root: Entity) =
+         GltfModelEntity.create(session, GltfModel.create(session, Paths.get(file)), Pose(position), root)
+ 
+-    /** OS標準の移動を付ける。付け直すと、SceneCoreに残った「移動中」の状態も消える。 */
++    /** 動かすのは自前で、掴みの表示と入力はOS標準のものを使う。付け直すと、SceneCoreに残った「移動中」の状態も消える。 */
+     private fun attachMovable() {
+         movable?.let(box::removeComponent)
+-        // 奥行きで大きさが変わる既定を止める
+-        val next = MovableComponent.createSystemMovable(session, scaleInZ = false)
+-        next.addMoveListener(moves)
++        val next = MovableComponent.createCustomMovable(session, scaleInZ = false, null, moves)
+         box.addComponent(next)
+         movable = next
+     }
+@@ -114,6 +112,18 @@
+                 initialParent: Entity,
+             ) = grab()
+ 
++            override fun onMoveUpdate(
++                entity: Entity,
++                currentInputRay: Ray,
++                currentPose: Pose,
++                currentScale: Float,
++            ) {
++                // 取り消した後に、残りの更新が届くことがある
++                if (state != CarryState.HELD) return
++                val p = currentPose.translation
++                box.setPose(Pose(Vector3(p.x, HOME.y, p.z), startPose.rotation))
++            }
++
+             override fun onMoveEnd(
+                 entity: Entity,
+                 finalInputRay: Ray,
