@@ -1,0 +1,107 @@
+--- a/src/main/kotlin/compare/boxcarry/BoxCarryActivity.kt
++++ b/src/main/kotlin/compare/boxcarry/BoxCarryActivity.kt
+@@ -38,6 +38,11 @@
+     DROPPED(Vector4(0.745f, 0.254f, 0.045f, 1f)), // #e08a3c
+ }
+ 
++/** 掴んだ点。光線の始点から [reach] だけ先にあるとみなす。 */
++private class Hand(val reach: Float, var point: Vector3)
++
++private class Stretch(val distance: Float, val scale: Float)
++
+ class BoxCarryActivity : ComponentActivity() {
+     internal lateinit var box: GltfModelEntity
+         private set
+@@ -50,6 +55,9 @@
+     private lateinit var material: KhronosPbrMaterial
+     private var movable: MovableComponent? = null
+     private var startPose = Pose(HOME)
++    private var startScale = 1f
++    private val hands = mutableMapOf<InputEvent.Pointer, Hand>()
++    private var stretch: Stretch? = null
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+@@ -82,12 +90,8 @@
+         material.setMetallicFactor(0f)
+         box.nodes.forEach { it.setMaterialOverride(material) }
+         attachMovable()
+-        // MovableComponentは入力の取消を知らせないので、生の入力から受け取る
+-        box.addComponent(
+-            InteractableComponent.create(session) {
+-                if (it.action == InputEvent.Action.CANCEL) cancel()
+-            }
+-        )
++        // MovableComponentは入力の取消も手の区別も知らせないので、生の入力から受け取る
++        box.addComponent(InteractableComponent.create(session, ::onInput))
+         become(CarryState.IDLE)
+     }
+ 
+@@ -123,15 +127,56 @@
+             ) = release()
+         }
+ 
++    /** SceneCoreに両手の拡縮はないので、2つの手の距離から自分で求める。 */
++    private fun onInput(event: InputEvent) {
++        when (event.action) {
++            InputEvent.Action.DOWN -> {
++                val hit = event.hitInfoList.firstOrNull()?.hitPosition ?: return
++                hands[event.pointerType] = Hand((hit - event.origin).length, hit)
++                if (hands.size == 2) startStretch()
++            }
++            InputEvent.Action.MOVE -> {
++                val hand = hands[event.pointerType] ?: return
++                hand.point = event.origin + event.direction.toNormalized() * hand.reach
++                stretch?.let { box.setScale((it.scale * handDistance() / it.distance).coerceIn(0.1f, 10f)) }
++            }
++            InputEvent.Action.UP -> {
++                hands.remove(event.pointerType)
++                if (stretch != null) release()
++            }
++            InputEvent.Action.CANCEL -> cancel()
++        }
++    }
++
++    private fun startStretch() {
++        grab()
++        // 両手の移動が混ざって届き、箱が2つの手の間を行き来するので、標準の移動を外す
++        movable?.let(box::removeComponent)
++        movable = null
++        stretch = Stretch(handDistance(), box.getScale())
++    }
++
++    // 視線とピンチでは両手が同じ点から始まり、距離が0になりうる
++    private fun handDistance() =
++        hands.values.map { it.point }.let { (a, b) -> (a - b).length.coerceAtLeast(0.02f) }
++
++    private fun endStretch() {
++        hands.clear()
++        stretch = null
++        attachMovable()
++    }
++
+     private fun grab() {
+         // 2つ目の手で掴んでも、もう一度届く
+         if (state == CarryState.HELD) return
+         startPose = box.getPose()
++        startScale = box.getScale()
+         become(CarryState.HELD)
+     }
+ 
+     private fun release() {
+         if (state != CarryState.HELD) return
++        if (stretch != null) endStretch()
+         val p = box.getPose().translation
+         val onGoal = abs(p.x - GOAL.x) < 0.1f && abs(p.z - GOAL.z) < 0.1f && abs(p.y - HOME.y) < 0.1f
+         become(if (onGoal) CarryState.PLACED else CarryState.DROPPED)
+@@ -139,8 +184,9 @@
+ 
+     private fun cancel() {
+         if (state != CarryState.HELD) return
+-        attachMovable()
++        endStretch()
+         box.setPose(startPose)
++        box.setScale(startScale)
+         become(CarryState.IDLE)
+     }
+ 

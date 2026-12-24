@@ -1,0 +1,25 @@
+{
+  "name": "compare-box-carry-native-web",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Baseline for comparison: three.js and WebXR without the framework.",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p .",
+    "build": "vite build",
+    "variants": "node tools/variants.mjs .",
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "@types/webxr": "0.5.24",
+    "iwer": "2.10.0",
+    "puppeteer-core": "26.3.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  }
+}

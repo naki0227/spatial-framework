@@ -4,7 +4,7 @@ AIエージェントと開発者向けの作業規則。
 
 ## 現在の段階
 
-調査・設計のみ。ADRはすべて `Proposed`。**本人が承認するまで、フレームワークの実装を始めない。** 承認後も、機能実装より先にCIを整え、CIと機能のコミットを分ける。
+試作と比較実験（Phase 3）。Core・Web・SceneCoreの試作が動く。確認は模擬環境までで、実機では何も確かめていない。CIの変更と機能の変更はコミットを分ける。
 
 ## 最初に読むもの
 
@@ -33,4 +33,13 @@ AIエージェントと開発者向けの作業規則。
 
 ## コマンド
 
-ビルド・テストはまだない。CI整備時にここへ追記する。
+| 目的 | コマンド |
+|---|---|
+| 準備 | `npm ci --ignore-scripts` |
+| 整形・型・テスト・ビルド・Coreの大きさ | `npm run check` |
+| 公開してはいけないものと依存ライセンスの検査 | `npm run check:repo` |
+| 実ブラウザとWebXR模擬環境 | `npm run build && npm run e2e`（手元のChromiumを使うなら `CHROMIUM_PATH`） |
+| 画面で試す | `npm run dev` |
+| SceneCoreとAndroidアプリ（JDK 21、Android SDK 36） | `npm run build:native && cd adapters/scenecore && ./gradlew testDebugUnitTest lintRelease assembleRelease` |
+
+`comparisons/` は比較用の使い捨てで、上の検査の対象外。

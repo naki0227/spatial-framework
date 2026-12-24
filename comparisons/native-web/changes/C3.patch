@@ -1,0 +1,98 @@
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -6,6 +6,7 @@
+   DirectionalLight,
+   HemisphereLight,
+   Line,
++  MathUtils,
+   Mesh,
+   MeshStandardMaterial,
+   type Object3D,
+@@ -48,6 +49,7 @@
+ let state: keyof typeof COLOR;
+ const startPosition = new Vector3();
+ const startRotation = new Quaternion();
++let startScale = 1;
+ 
+ function become(next: typeof state) {
+   state = next;
+@@ -58,12 +60,18 @@
+ function grab() {
+   startPosition.copy(box.position);
+   startRotation.copy(box.quaternion);
++  startScale = box.scale.x;
+   become("held");
+ }
+ 
++function resize(scale: number) {
++  box.scale.setScalar(MathUtils.clamp(scale, 0.1, 10));
++}
++
+ function letGo(completed: boolean) {
+   if (state !== "held") return;
+   holder = undefined;
++  stretch = undefined;
+   scene.attach(box);
+   if (completed) {
+     const { x, y, z } = box.position;
+@@ -73,6 +81,7 @@
+   } else {
+     box.position.copy(startPosition);
+     box.quaternion.copy(startRotation);
++    box.scale.setScalar(startScale);
+     become("idle");
+   }
+ }
+@@ -86,8 +95,20 @@
+ // DragControlsは中断を区別しない。後に続くpointerleaveより先に、ここで元へ戻す
+ canvas.addEventListener("pointercancel", () => letGo(false));
+ 
++// マウスには両手がないので、掴んでいる間のホイールで代わりにする
++canvas.addEventListener(
++  "wheel",
++  (event) => {
++    if (state !== "held") return;
++    event.preventDefault();
++    resize(box.scale.x * Math.exp(-event.deltaY / 500));
++  },
++  { passive: false },
++);
++
+ // 没入: コントローラーか手で掴む
+ let holder: Object3D | undefined;
++let stretch: { hand: Object3D; distance: number; scale: number } | undefined;
+ const raycaster = new Raycaster();
+ 
+ function reaches(controller: Object3D) {
+@@ -107,7 +128,12 @@
+   controller.add(new Line(ray));
+   scene.add(controller);
+   controller.addEventListener("selectstart", () => {
+-    if (holder || !reaches(controller)) return;
++    if (!reaches(controller)) return;
++    if (holder) {
++      const distance = Math.max(holder.position.distanceTo(controller.position), 0.01);
++      stretch ??= { hand: controller, distance, scale: box.scale.x };
++      return;
++    }
+     holder = controller;
+     grab();
+     controller.attach(box);
+@@ -119,6 +145,7 @@
+   for (const type of ["selectend", "disconnected"] as const) {
+     controller.addEventListener(type, () => {
+       if (holder === controller) letGo(false);
++      if (stretch?.hand === controller) stretch = undefined;
+     });
+   }
+ }
+@@ -150,5 +177,9 @@
+ renderer.setAnimationLoop(() => {
+   // 追跡が切れると、three.jsはコントローラーごと箱を隠す
+   if (holder && !holder.visible) letGo(false);
++  if (holder && stretch?.hand.visible) {
++    const distance = holder.position.distanceTo(stretch.hand.position);
++    resize((stretch.scale * distance) / stretch.distance);
++  }
+   renderer.render(scene, camera);
+ });

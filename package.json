@@ -1,0 +1,43 @@
+{
+  "name": "spatial-framework",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "adapters/bridge",
+    "adapters/fake",
+    "adapters/web",
+    "examples/*"
+  ],
+  "scripts": {
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run size",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build examples/box-carry",
+    "size": "node scripts/core-size.mjs",
+    "build:native": "esbuild examples/box-carry/src/native.ts --bundle --format=iife --target=es2022 --outfile=examples/box-carry/dist-native/app.js",
+    "dev": "vite examples/box-carry",
+    "e2e": "playwright test",
+    "bench": "esbuild scripts/bench-events.ts --bundle --format=esm --platform=node --outfile=node_modules/.cache/bench.mjs --log-level=error && node node_modules/.cache/bench.mjs",
+    "check:repo": "node scripts/check-repo.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "@types/webxr": "0.5.24",
+    "esbuild": "0.28.2",
+    "iwer": "2.10.0",
+    "three": "0.188.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

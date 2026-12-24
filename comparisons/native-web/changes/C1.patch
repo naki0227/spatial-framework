@@ -1,0 +1,34 @@
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -48,6 +48,7 @@
+ let state: keyof typeof COLOR;
+ const startPosition = new Vector3();
+ const startRotation = new Quaternion();
++const holdPoint = new Vector3();
+ 
+ function become(next: typeof state) {
+   state = next;
+@@ -79,6 +80,7 @@
+ 
+ // ページ内: 左ドラッグで移動、右ドラッグで回転
+ const drag = new DragControls([box], camera, canvas);
++drag.mouseButtons.RIGHT = null;
+ drag.addEventListener("dragstart", grab);
+ drag.addEventListener("dragend", () => letGo(true));
+ // DragControlsはpointerleaveで離した扱いにするので、パネルの上を通っても掴み続けるように捕捉する
+@@ -110,7 +112,7 @@
+     if (holder || !reaches(controller)) return;
+     holder = controller;
+     grab();
+-    controller.attach(box);
++    controller.worldToLocal(holdPoint.copy(box.position));
+   });
+   // selectは正常に離したときだけ、selectendより先に届く
+   controller.addEventListener("select", () => {
+@@ -150,5 +152,6 @@
+ renderer.setAnimationLoop(() => {
+   // 追跡が切れると、three.jsはコントローラーごと箱を隠す
+   if (holder && !holder.visible) letGo(false);
++  if (holder) box.position.copy(holder.localToWorld(holdPoint.clone()));
+   renderer.render(scene, camera);
+ });

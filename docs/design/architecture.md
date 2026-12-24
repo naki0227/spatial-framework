@@ -1,17 +1,19 @@
-# アーキテクチャ案（Phase 1）
+# アーキテクチャ
 
-状態: **提案・本人確認待ち**（2026-12-24 UTC）。実装はない。OSの挙動はすべて文書上の確認で、実機・ビルド検証はしていない。
+更新: 2026-12-24（UTC）。Core・Web・SceneCoreの試作に合わせて更新した。確認は、ブラウザ＋WebXR模擬環境と、SceneCoreの公式フェイクまで。**実機では何も確かめていない。**
+比較の結果: [実験03](../experiments/03-comparison.md)
 根拠: [調査01〜07](../research/) と相互レビュー [08](../research/08-cross-review-facts.md)・[09](../research/09-cross-review-reasoning.md)。以下の `[03]` などは調査資料の番号。
 
-## 決めてほしいこと
+## 決定の状況
 
-| # | 判断 | 推奨 | ADR |
-|---|---|---|---|
-| 1 | 何を作るか | 描画を持たない「意味層＋アダプター契約＋適合テスト」から始め、中止条件を先に決める | [0001](../adr/0001-scope-and-stop-conditions.md) |
-| 2 | 言語と実行方式 | アプリとCoreはTypeScript。ネイティブホストは段階4まで決めず、React Nativeモジュールを既定候補にする | [0002](../adr/0002-language-and-runtime.md) |
-| 3 | 2つの目標が衝突したときの原則 | どちらを優先するかをアプリに選ばせ、失われるものを必ず報告する | [0003](../adr/0003-declarative-grab-and-ownership.md) |
-| 4 | 最初の2環境 | Macなし: WebXR × Jetpack SceneCore。Macあり: WebXR × visionOS | [0006](../adr/0006-poc-environments.md) |
-| 5 | ライセンス | Apache-2.0、DCO、CLAなし | [0007](../adr/0007-license.md) |
+| 判断 | 結論 | ADR |
+|---|---|---|
+| 何を作るか | 描画を持たない「意味層＋アダプター契約＋適合テスト」。既存技術での比較と並行 | [0001](../adr/0001-scope-and-stop-conditions.md) |
+| 言語と実行方式 | アプリとCoreはTypeScript。ネイティブのJSホストだけ未決 | [0002](../adr/0002-language-and-runtime.md) |
+| 制約とOSの操作感が衝突したとき | 裏側で自動的に選び、失うものを報告する | [0003](../adr/0003-declarative-grab-and-ownership.md) |
+| 最初の2環境 | WebXR × Jetpack SceneCore | [0006](../adr/0006-poc-environments.md) |
+| ライセンス | Apache-2.0 | [0007](../adr/0007-license.md) |
+| Three-Liveとの関係 | 形はThree-Live、掴みの契約はこちら | [0008](../adr/0008-three-live.md) |
 
 ## 1. 構想に対する指摘
 
@@ -29,18 +31,16 @@
 ## 2. 全体像
 
 ```text
-アプリ（TypeScript・1つのコード）
-  │ Common API …… 宣言（物体・grabbable）と、意味のあるイベントだけ
+アプリ（TypeScript・1つのコード）   examples/box-carry
+  │ 宣言（物体・grabbable）と、意味のあるイベントだけ
   ▼
-Core（依存ゼロの純粋なTS。DOM / RN / JSエンジン / 描画APIを知らない）
-  │ Platform Interface …… Command[] ↓   HostEvent[] ↑   Capability（照会・購読）
-  ▼
-Adapter（各OSの言語。描画・追従・座標変換・権限・スレッドはここに閉じる）
-  ├ web        three.js + WebXR       アプリ所有の描画
-  ├ scenecore  Kotlin + SceneCore     OS所有の描画
-  ├ realitykit Swift + RealityKit     OS所有の描画
-  └ fake       常在入力型・一時入力型・OS所有型 …… CI用
-spec/ …… Capability・イベント・診断コードと、適合テストのケース
+Core（依存ゼロ）                    packages/core
+  │ Command[] ↓   HostEvent[] ↑   Capabilityの照会
+  ├─ adapters/web        three.js + ポインター / WebXR
+  ├─ adapters/fake       各OSの性質をまねた試験用
+  └─ adapters/bridge     JSON文字列の往復
+        └─ adapters/scenecore   Kotlin + Jetpack SceneCore
+spec/cases               言語をまたいで共有する適合テストの事例
 ```
 
 **境界の規則**
@@ -56,9 +56,9 @@ spec/ …… Capability・イベント・診断コードと、適合テストの
 | 概念 | 内容 |
 |---|---|
 | Presentation | 0個以上の表示領域。`bounded` / `immersive` と状態を持つ。ユーザーやOSがいつでも閉じられる |
-| Entity | 安定ID、置かれている空間、剛体Pose、scale、見た目（box / glb） |
+| Entity | 安定ID、属するPresentation、剛体Pose、scale、見た目（box / glb） |
 | Intent | 事前の宣言。最初は `grabbable` だけ |
-| Event | 意味の変化。`began / updated / releasing / finished` など |
+| Event | 意味の変化。`began / updated / finished` など |
 | Capability | 静的な対応表と、購読できる実行時状態 |
 
 持たないもの: 汎用ECS、物理、Relation、Behavior、マテリアル言語、アセット形式（glTFを使う）。必要が実例で出てから足す。
@@ -74,10 +74,16 @@ spec/ …… Capability・イベント・診断コードと、適合テストの
 | 1物体に同時に1つの掴み。`began` 1回 → `updated` 0回以上 → `finished` 1回 | 手と物体の動きの比、慣性、遠距離の増幅 |
 | `finished` に最終Poseが入る | `updated` の頻度 |
 | 掴んでいる間のアプリからの書込みは、黙って捨てず診断を返す | 時刻と左右の手（SceneCoreの移動イベントにはない） |
-| 実現方式 `realizedBy` と、有効にならなかった要求を返す | 掴む場所、ホバー、音の見え方・聞こえ方 |
+| 選ばれた方式と、満たせない要求・失う操作感を返す | 掴む場所、ホバー、音の見え方・聞こえ方 |
 | 終了理由は `released / cancelled / lost / unknown`。分からなければ `unknown` | 全OSで理由が分かること |
 
-制約とOSの操作感が両立しないとき、`prefer: "native-feel"` は制約を外して報告し、`"exact"` はアプリ計算方式に切り替えて失う機能を報告する。どちらの場合も黙って劣化させない。
+**掴み方は自動で選ぶ。** アダプターが、提供できる方式をOSの操作感に近い順に宣言し、Coreが要求を満たす最初のものを使う。
+
+| アプリの指定 | SceneCoreで選ばれる方式 | Webで選ばれる方式 |
+|---|---|---|
+| なし | `os-managed`（System movable） | `app-computed` |
+| 机の面だけ | `os-proposed`（Custom movable。提案を面へ直して書き戻す） | `app-computed` |
+| 両手で拡縮 | 満たせない。`GRAB_UNMET` を報告し、移動だけは動く | `app-computed` |
 
 ## 5. Capability System
 
@@ -106,94 +112,20 @@ Native APIの使用箇所の数は、共通契約からの漏れを示す指標�
 - Poseは必ず「どの空間から見たか」を伴う。グローバルな世界座標は置かない。原点の変更はイベントで通知する。
 - 時刻は整数ns＋時計ID＋由来（OS / アダプター受信時）。dtを累積しない。
 
-## 8. インターフェースのスケッチ
+## 8. インターフェース
 
-TypeScript 7.1.2の `--strict` で型検査済み（2026-12-24）。確かめたのは型として矛盾しないことだけで、動作ではない。
+正本は [`packages/core/src/contract.ts`](../../packages/core/src/contract.ts)。値はすべてJSONで表せるものに限り、KotlinやSwiftのアダプターと文字列だけで共有する。
 
 ```ts
-// ---- 基本値 -------------------------------------------------------------
-type EntityId = string & { readonly __brand: "EntityId" };
-type PresentationId = string & { readonly __brand: "PresentationId" };
-
-/** 剛体姿勢。右手系・+Y上・-Z前・m。scale は別に持つ */
-interface Pose { p: readonly [number, number, number]; q: readonly [number, number, number, number] }
-/** Pose は必ず「どの空間から見たか」を伴う */
-type Space =
-  | { kind: "entity"; id: EntityId }
-  | { kind: "presentation"; id: PresentationId };
-interface Located { pose: Pose; in: Space }
-/** 時刻は整数ns。origin で OS由来か受信時刻かを区別し、時計をまたいで引き算しない */
-interface Stamp { ns: bigint; clock: string; origin: "platform" | "adapter-received" }
-
-// ---- Capability -----------------------------------------------------------
-interface Capabilities {
-  "grab.translate": {};
-  "grab.rotate": {};
-  "grab.scale": {};
-  "grab.constrain": { shapes: readonly ("plane" | "axis")[] };
-  "presentation.bounded": {};
-  "presentation.immersive": { background: "opaque" | "passthrough" | "additive" };
-}
-type CapabilityKey = keyof Capabilities;
-type CapabilityState<K extends CapabilityKey> =
-  | { status: "available"; constraints: Capabilities[K] }
-  | { status: "needs-permission"; permission: string }
-  | { status: "unavailable"; reason: "wrong-presentation" | "denied" | "revoked" | "tracking-lost" | "device-disconnected" }
-  | { status: "unsupported" };
-
-// ---- 掴む -----------------------------------------------------------------
-type RealizedBy = "os-managed" | "os-proposed" | "app-computed";
-type GrabConstraint =
-  | { shape: "plane"; normal: readonly [number, number, number] }
-  | { shape: "axis"; axis: readonly [number, number, number] };
-interface GrabbableSpec {
-  rotate?: "required" | "optional" | "forbidden"; // 既定 optional
-  scale?: "required" | "optional" | "forbidden";  // 既定 forbidden
-  constrain?: GrabConstraint;
-  /** OSの操作感と指定した制約が両立しないとき、どちらを優先するか */
-  prefer: "native-feel" | "exact";
-}
-type GrabEvent = { target: EntityId; grab: number; at?: Stamp; hand?: "left" | "right" } & (
-  | { type: "began"; realizedBy: RealizedBy }
-  | { type: "updated"; located: Located; scale: number }
-  | { type: "releasing" }
-  | { type: "finished"; located: Located; scale: number;
-      reason: "released" | "cancelled" | "lost" | "unknown"; synthesized: boolean }
+const space = await world.open("immersive", "bounded"); // 使える場面を順に試す
+const box = space.add({ kind: "box", size: [0.2, 0.2, 0.2], color: "#e08a3c" }, pose);
+box.grabbable(
+  { constrain: { shape: "plane", direction: [0, 1, 0] } },
+  { onEnd: (box, reason) => judge(box.pose, reason) },
 );
-/** 宣言に対し、実際に何が有効になったかを必ず返す */
-type GrabGrant =
-  | { ok: true; realizedBy: RealizedBy; rotate: boolean; scale: boolean; constrained: boolean; dropped: readonly Diagnostic[] }
-  | { ok: false; diagnostic: Diagnostic };
-
-interface Diagnostic { code: string; severity: "error" | "warning" | "info"; message: string; target?: EntityId; platform?: string; docs?: string }
-
-// ---- Platform Interface（アダプターが実装する面） -------------------------
-type Command =
-  | { op: "create"; id: EntityId; in: Space; at: Pose; scale: number; visual: Visual }
-  | { op: "place"; id: EntityId; at: Located; scale?: number }
-  | { op: "grabbable"; id: EntityId; spec: GrabbableSpec | null }
-  | { op: "destroy"; id: EntityId };
-type Visual = { kind: "box"; size: readonly [number, number, number]; color: string } | { kind: "glb"; uri: string };
-type HostEvent =
-  | GrabEvent
-  | { type: "grab.granted"; target: EntityId; grant: GrabGrant }
-  | { type: "capability"; key: CapabilityKey; state: CapabilityState<CapabilityKey> }
-  | { type: "presentation"; id: PresentationId; state: "opening" | "interactive" | "visible" | "hidden" | "closed"; by: "app" | "user" | "system" }
-  | { type: "origin.reset"; id: PresentationId }
-  | { type: "diagnostic"; diagnostic: Diagnostic };
-interface PlatformAdapter<Native = unknown> {
-  readonly id: string;
-  start(sink: (events: readonly HostEvent[]) => void): Promise<void>;
-  apply(commands: readonly Command[]): void;
-  capability<K extends CapabilityKey>(key: K): CapabilityState<K>;
-  request(key: CapabilityKey): Promise<CapabilityState<CapabilityKey>>;
-  open(kind: "bounded" | "immersive"): Promise<PresentationId>;
-  /** Native API: 固有SDKの実体。取得すると所有権の規則は利用者の責任になる */
-  native(id: EntityId): Native | undefined;
-  stop(): Promise<void>;
-}
-
 ```
+
+Phase 1のスケッチから減らしたもの: 空間の入れ子、イベントの時刻・左右の手・`releasing`、`prefer`、`required / optional / forbidden`。箱アプリで使わなかったため。
 
 ## 9. AI向けインターフェース
 
@@ -211,26 +143,16 @@ interface PlatformAdapter<Native = unknown> {
 | 層 | 内容 | 場所 |
 |---|---|---|
 | Unit | Coreの順序・所有権・診断 | Linux、毎PR |
-| Contract | 共有JSONケースを全アダプターとfakeに適用。判定は `pass / fail / unsupported / not_run` で、unsupportedの数を必ず表示 | Linux、毎PR |
-| Web結合 | Playwright + IWER。visionOS型の一時入力はIWERにないため自作のfakeで補う [01] | Linux、毎PR |
-| SceneCore | Robolectric + 公式testing artifact | Linux、毎PR |
-| visionOS | ビルドとSimulator | GitHubの `xcode-27` runner |
+| Contract | `spec/cases` の事例をTSとKotlinの両方に適用。判定の `unsupported / not_run` の区別は、事例が増えた時に入れる | Linux、毎PR |
+| Web結合 | Playwright + IWER。visionOS型の一時入力はIWERにないため自作のfakeで補う （[01](../research/01-web-platform.md)） | Linux、毎PR |
+| SceneCore | Robolectric + 公式testing artifact。TypeScriptの箱アプリをそのまま動かす | Linux、毎PR |
+| visionOS（未着手） | ビルドとSimulator | GitHubの `xcode-27` runner |
 | 実機 | 操作感・追従・権限・性能・メモリ | 手動の記録表 |
 
 fakeの合格が示すのは「契約が自分の理解と矛盾しない」ことまでで、OSの実挙動の証明ではない。
 外部計測（Vicon等）は「描画を持たないデータ源」としてExtensionで扱う。契約案は [05 §A2] にあるが、計測室を使える時期が決まるまで実装しない。
 
-## 11. 予定するリポジトリ構成（未作成）
-
-```text
-spec/                 Capability・イベント・診断コード、適合テストのケース
-packages/core/        依存ゼロのTS
-packages/conformance/ ケースの実行と判定
-adapters/{fake,web,scenecore,realitykit}/
-examples/box-carry/   共通版・ネイティブ版・既存OSS版
-```
-
-## 12. 見直す条件
+## 11. 見直す条件
 
 - KhronosのSystem Renderingが公開されたら、宣言部分をそれに合わせられるか確認する。
 - visionOSのSafariが `immersive-ar` に対応したら、realitykitアダプターの価値を再評価する。

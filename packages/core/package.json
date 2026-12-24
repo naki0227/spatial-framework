@@ -1,0 +1,11 @@
+{
+  "name": "@spatial-framework/core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "devDependencies": {
+    "@spatial-framework/adapter-fake": "0.0.0"
+  }
+}
