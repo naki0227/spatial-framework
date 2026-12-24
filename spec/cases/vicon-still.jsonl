@@ -1,0 +1,2 @@
+{"format": "vicon-frame/1", "frame": 0, "received_ns": 0, "latency_ms": 5.0, "subjects": [{"name": "box", "t": [600.0, -250.0, 900.0], "q": [0.0, 0.0, 0.0, 1.0]}, {"name": "glasses", "t": [0.0, 0.0, 1600.0], "q": [0.0, 0.0, 0.0, 1.0]}]}
+{"format": "vicon-frame/1", "frame": 1, "received_ns": 20000000, "latency_ms": 5.0, "subjects": [{"name": "box", "t": [600.0, -250.0, 900.0], "q": [0.0, 0.0, 0.0, 1.0]}, {"name": "glasses", "t": [0.0, 0.0, 1600.0], "q": [0.0, 0.0, 0.0, 1.0]}]}

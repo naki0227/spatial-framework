@@ -10,6 +10,7 @@
     "packages/*",
     "adapters/bridge",
     "adapters/fake",
+    "adapters/glance-web",
     "adapters/web",
     "examples/*"
   ],
@@ -19,10 +20,12 @@
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "vite build examples/box-carry",
+    "build": "vite build examples/box-carry && vite build examples/box-guide",
     "size": "node scripts/core-size.mjs",
     "build:native": "esbuild examples/box-carry/src/native.ts --bundle --format=iife --target=es2022 --outfile=examples/box-carry/dist-native/app.js",
     "dev": "vite examples/box-carry",
+    "dev:guide": "vite examples/box-guide",
+    "test:vicon": "python3 -m unittest discover -s adapters/vicon",
     "e2e": "playwright test",
     "bench": "esbuild scripts/bench-events.ts --bundle --format=esm --platform=node --outfile=node_modules/.cache/bench.mjs --log-level=error && node node_modules/.cache/bench.mjs",
     "check:repo": "node scripts/check-repo.mjs"

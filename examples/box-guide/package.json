@@ -1,0 +1,14 @@
+{
+  "name": "@spatial-framework/example-box-guide",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@spatial-framework/adapter-glance-web": "0.0.0",
+    "@spatial-framework/adapter-web": "0.0.0",
+    "@spatial-framework/core": "0.0.0",
+    "@spatial-framework/glance": "0.0.0",
+    "@spatial-framework/tracking": "0.0.0"
+  }
+}

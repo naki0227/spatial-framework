@@ -13,9 +13,9 @@ export default defineConfig({
       ...(executablePath ? { executablePath } : {}),
     },
   },
-  webServer: {
-    command: "npx vite preview examples/box-carry --port 4173 --strictPort",
-    url: "http://localhost:4173",
+  webServer: Object.entries({ "box-carry": 4173, "box-guide": 4174 }).map(([name, port]) => ({
+    command: `npx vite preview examples/${name} --port ${port} --strictPort`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
-  },
+  })),
 });
