@@ -40,6 +40,6 @@ AIエージェントと開発者向けの作業規則。
 | 公開してはいけないものと依存ライセンスの検査 | `npm run check:repo` |
 | 実ブラウザとWebXR模擬環境 | `npm run build && npm run e2e`（手元のChromiumを使うなら `CHROMIUM_PATH`） |
 | 画面で試す | `npm run dev` |
-| SceneCore（JDK 21、Android SDK 36） | `npm run build:native && cd adapters/scenecore && ./gradlew testDebugUnitTest lintRelease assembleRelease` |
+| SceneCoreとAndroidアプリ（JDK 21、Android SDK 36） | `npm run build:native && cd adapters/scenecore && ./gradlew testDebugUnitTest lintRelease assembleRelease` |
 
 `comparisons/` は比較用の使い捨てで、上の検査の対象外。

@@ -1,7 +1,7 @@
 # spatial-framework (working name)
 
 > **Status: prototype.** One sample app runs from the same TypeScript in a web page, in WebXR and on Jetpack SceneCore.
-> This was checked only in an emulated WebXR runtime and against SceneCore's official test fakes. **Nothing has been verified on a device**, and there is no launchable Android app yet.
+> This was checked only in an emulated WebXR runtime and against SceneCore's official test fakes. **Nothing has been verified on a device or emulator.** An Android XR app builds, but nobody has launched it on real hardware.
 
 An experiment in sharing one application codebase across spatial computing platforms (WebXR, visionOS, Android XR and later OpenXR devices) without flattening what each platform does well.
 
@@ -22,7 +22,7 @@ Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGE
 
 ## 日本語
 
-空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptの箱アプリが、Webページ・WebXR・Android XR（SceneCore）で動きます。ただし確認は模擬環境までで、**実機で確かめたことはありません**。Androidで起動できるアプリもまだありません。
+空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptの箱アプリが、Webページ・WebXR・Android XR（SceneCore）で動きます。ただし確認は模擬環境までで、**実機で確かめたことはありません**。Android XR用のAPKは作れますが、端末やエミュレータで起動したことはありません。
 
 | 読みたいこと | 資料 |
 |---|---|
