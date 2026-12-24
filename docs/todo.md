@@ -4,8 +4,7 @@
 
 ## 本人の判断待ち
 
-- [ ] ライセンス（ADR 0007）。推奨はApache-2.0。決まるまで `LICENSE` を置かない
-- [ ] GitHubの既定ブランチを `main` に切り替える（設定画面での操作が必要）
+- [ ] ADR 0008: Three-Liveを形の供給元として使う方針
 - [ ] ADR 0004・0005の確認（試作では採用済み）
 - [ ] three-liveへの報告・貢献をするか。貢献にはGoogleのCLAへの署名が要る
 
@@ -13,6 +12,7 @@
 
 - [ ] SceneCoreの両手拡縮を、生の入力から裏側で吸収する（ネイティブ版の実装が参考になる）
 - [ ] 段階4: AndroidのJSホストを作って測る（React Nativeのモジュール / Hermesの自前埋込）。Activityを含む実際に起動できるアプリにする
+- [ ] Three-LiveのGLBがSceneCoreの実物で読めるか（エミュレータ）。箱以外の物体の色を変える手段
 - [ ] 段階5: Android XRエミュレータでイベント順・原点・見た目を確かめる
 
 ## 要確認（実機・エミュレータ）
@@ -39,6 +39,8 @@
 
 ## 完了
 
+- [x] ライセンス（Apache-2.0）と既定ブランチ `main`
+- [x] Three-LiveのGLBをWebで掴む確認（実験04）
 - [x] Phase 0・1: 調査と設計
 - [x] Phase 2: CI（検査・ブラウザ・SceneCoreの3ジョブ）
 - [x] Phase 3の段階1〜3: 既存OSS・Web・SceneCore・ネイティブ別の比較
