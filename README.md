@@ -35,4 +35,4 @@ Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGE
 
 ## License
 
-Not decided yet (see [ADR 0007](docs/adr/0007-license.md)). Until a `LICENSE` file is added, no permission to use or redistribute is granted.
+[Apache-2.0](LICENSE). Platform SDKs are not included; get them from their vendors under their own terms.

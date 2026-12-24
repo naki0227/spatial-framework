@@ -2,7 +2,7 @@
   "name": "compare-box-carry-native-web",
   "private": true,
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "description": "Baseline for comparison: three.js and WebXR without the framework.",
   "scripts": {
     "dev": "vite",
