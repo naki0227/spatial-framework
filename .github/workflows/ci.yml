@@ -24,6 +24,7 @@ jobs:
       - run: npm run check:repo
       - run: npm audit --audit-level=high
       - run: npm run check
+      - run: npm run test:vicon
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
