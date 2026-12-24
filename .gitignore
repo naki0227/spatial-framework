@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env*
+# 再配布できないSDKの成果物を誤って入れない
+*.aar
+*.xcframework/
