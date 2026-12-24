@@ -7,6 +7,9 @@ IMAGE="system-images;android-34;android-xr-v3-playstore;x86_64"
 APP=io.github.naki0227.spatial.boxcarry
 APK=examples/box-carry/android/build/outputs/apk/debug/box-carry-debug.apk
 BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
+# 決めないと、avdmanagerとemulatorが別の場所を見る
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 export PATH="$BIN:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 df -h / | tail -1
@@ -18,10 +21,10 @@ emulator -version | head -1 || true
 emulator -accel-check || true
 DIR="$ANDROID_HOME/$(tr ';' '/' <<<"$IMAGE")"
 ls "$DIR"
-cat "$DIR/hardware-qemu.ini" "$DIR/advancedFeatures.ini" "$DIR/devices.xml" 2>/dev/null | head -80 || true
+cat "$DIR/advancedFeatures.ini" 2>/dev/null | head -80 || true
 echo no | avdmanager create avd --force -n xr -k "$IMAGE"
-CONFIG=$(find "$HOME" -path '*avd/xr.avd/config.ini' 2>/dev/null | head -1)
-# 既定はメモリ96MB・320×640・GPUなしで、XRでは起動しない。後に書いた値が使われる
+CONFIG="$ANDROID_AVD_HOME/xr.avd/config.ini"
+# 既定はメモリ96MB・320×640・GPUなしで、XRには小さすぎる。後に書いた値が使われる
 # 画面の大きさは仮の値（公式の構成はAndroid Studioの中にあり、コマンドでは選べない）
 cat >>"$CONFIG" <<'INI'
 hw.lcd.width=2560
