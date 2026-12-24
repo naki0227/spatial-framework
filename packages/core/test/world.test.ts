@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type Diagnostic, type Pose, UnsupportedError, World } from "../src/index.ts";
 
 const at = (x: number, y: number, z: number): Pose => ({ p: [x, y, z], q: [0, 0, 0, 1] });
-const cube = { kind: "box", size: [0.2, 0.2, 0.2], color: "#c96" } as const;
+const cube = { kind: "box", size: [0.2, 0.2, 0.2], color: "#cc9966" } as const;
 
 async function setup(profile: FakeProfile = profiles.webLike) {
   const adapter = new FakeAdapter(profile);
@@ -98,6 +98,48 @@ describe("掴む", () => {
     const { box } = await setup();
     const spec = { constrain: { shape: "axis", direction: [0, 0, 0] } } as const;
     expect(() => box.grabbable(spec)).toThrow(RangeError);
+  });
+});
+
+describe("アプリ側の誤り", () => {
+  it("onEndが例外を投げても診断にし、画面を最後まで閉じる", async () => {
+    const { adapter, room, box, codes } = await setup();
+    const other = room.add(cube, at(1, 1, 0));
+    const onState = vi.fn();
+    room.onState = onState;
+    box.grabbable(
+      {},
+      {
+        onEnd: () => {
+          throw new Error("app bug");
+        },
+      },
+    );
+    adapter.grab(box.id);
+    await room.close();
+    expect(codes()).toEqual(["HANDLER_FAILED"]);
+    expect(other.alive).toBe(false);
+    expect(onState).toHaveBeenCalledWith("closed");
+  });
+
+  it("掴まれている間は、掴み方を変えられない", async () => {
+    const { adapter, box, codes } = await setup();
+    const [before, after] = [vi.fn(), vi.fn()];
+    box.grabbable({}, { onEnd: before });
+    adapter.grab(box.id);
+    expect(box.grabbable({ rotate: false }, { onEnd: after }).use).toBeNull();
+    adapter.end(box.id, "released");
+    expect(before).toHaveBeenCalledOnce();
+    expect(after).not.toHaveBeenCalled();
+    expect(codes()).toEqual(["GRABBABLE_WHILE_HELD"]);
+  });
+
+  it("環境で解釈が割れる色は受け付けず、モデルの色替えは知らせる", async () => {
+    const { room, box, codes } = await setup();
+    expect(() => box.setColor("#fff")).toThrow(RangeError);
+    expect(() => room.add({ ...cube, color: "#zzzzzz" }, at(0, 0, 0))).toThrow(RangeError);
+    room.add({ kind: "glb", uri: "a.glb" }, at(0, 0, 0)).setColor("#ffffff");
+    expect(codes()).toEqual(["COLOR_NOT_BOX"]);
   });
 });
 

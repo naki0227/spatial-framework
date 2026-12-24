@@ -8,8 +8,12 @@ import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Quaternion
 import androidx.xr.runtime.math.Ray
 import androidx.xr.runtime.math.Vector3
-import androidx.xr.scenecore.GltfModelEntity
+import androidx.xr.scenecore.Entity
+import androidx.xr.scenecore.InputEvent
+import androidx.xr.scenecore.InteractableComponent
 import androidx.xr.scenecore.MovableComponent
+import androidx.xr.scenecore.scene
+import androidx.xr.scenecore.testing.InteractableComponentTester
 import androidx.xr.scenecore.testing.MovableComponentTester
 import androidx.xr.scenecore.testing.SceneCoreTestRule
 import com.dokar.quickjs.QuickJs
@@ -44,6 +48,8 @@ class BoxCarryTest {
     private val states = mutableListOf<String>()
     private val diagnostics = mutableListOf<String>()
     private lateinit var adapter: SceneCoreAdapter
+    private lateinit var session: Session
+    private var post: (String) -> Unit = toScript::addLast
 
     @Before
     fun setUp() {
@@ -51,8 +57,8 @@ class BoxCarryTest {
         val activity = controller.get()
         val created = runBlocking { Session.create(activity, lifecycleOwner = activity) }
         val origin = Pose(Vector3(0f, -1.2f, 1.5f), Quaternion.Identity)
-        adapter =
-            SceneCoreAdapter((created as SessionCreateSuccess).session, activity, origin, toScript::addLast)
+        session = (created as SessionCreateSuccess).session
+        adapter = SceneCoreAdapter(session, activity, origin) { post(it) }
     }
 
     @After fun tearDown() = js.close()
@@ -80,7 +86,7 @@ class BoxCarryTest {
     }
 
     // 台・目標・箱の順に作られる
-    private val box: GltfModelEntity
+    private val box: Entity
         get() = checkNotNull(adapter.entity("e3"))
 
     private fun hand(): MovableComponentTester =
@@ -152,6 +158,74 @@ class BoxCarryTest {
             release(at(0.25f, 0.9f))
         }
         assertEquals("placed", states.last())
+    }
+
+    @Test
+    fun `入力が取り消されたら中断になり、再び掴める`() {
+        start("free")
+        hand().grab()
+        val touch = box.getComponentsOfType(InteractableComponent::class.java).single()
+        rule.createTester<InteractableComponentTester>(touch).triggerOnInputEvent(cancel())
+        settle()
+        assertEquals(listOf("idle", "held", "idle"), states)
+        hand().run {
+            grab()
+            release(at(0.25f, 0.9f))
+        }
+        assertEquals("placed", states.last())
+    }
+
+    private fun cancel() =
+        InputEvent(
+            source = InputEvent.Source.CONTROLLER,
+            pointerType = InputEvent.Pointer.RIGHT,
+            timestamp = 0,
+            origin = Vector3.Zero,
+            direction = Vector3.Forward,
+            action = InputEvent.Action.CANCEL,
+        )
+
+    @Test
+    fun `Home Spaceへ移ると、中断と非表示を伝える`() {
+        start("free")
+        hand().grab()
+        post = { json ->
+            sent += json
+            toScript.addLast(json)
+        }
+        session.scene.requestHomeSpace()
+        settle()
+        assertEquals(listOf("idle", "held", "idle"), states)
+        session.scene.requestFullSpace()
+        settle()
+        val seen = sent.map { JSONObject(it).getJSONArray("events").getJSONObject(0).optString("state") }
+        assertEquals(listOf("", "hidden", "interactive"), seen)
+    }
+
+    private val sent = mutableListOf<String>()
+
+    @Test
+    fun `イベントを受けた側がその場で物体を消しても、落ちない`() {
+        start("free")
+        hand().grab()
+        post = { json ->
+            if ("grab.finished" in json) {
+                adapter.receive("""{"type":"apply","commands":[{"op":"destroy","id":"e3"}]}""")
+            }
+        }
+        controller.pause()
+        assertEquals(null, adapter.entity("e3"))
+    }
+
+    @Test
+    fun `掴み直しと入れ違いに届いた移動は適用せず、知らせる`() {
+        start("free")
+        hand().grab()
+        val pose = """{"p":[9,9,9],"q":[0,0,0,1]}"""
+        adapter.receive("""{"type":"apply","commands":[{"op":"place","id":"e3","pose":$pose,"scale":1}]}""")
+        settle()
+        assertEquals(-0.25f, box.getPose().translation.x, 1e-5f)
+        assertEquals(1, diagnostics.count { it.startsWith("PLACE_WHILE_HELD") })
     }
 
     @Test

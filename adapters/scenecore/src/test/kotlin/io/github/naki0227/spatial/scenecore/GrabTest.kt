@@ -35,19 +35,21 @@ class GrabTest {
     }
 
     @Test
-    fun `箱のGLBは長さと法線の向きが正しい`() {
-        val glb = ByteBuffer.wrap(boxGlb(Vector3(0.2f, 0.4f, 0.6f))).order(ByteOrder.LITTLE_ENDIAN)
-        assertEquals(glb.capacity(), glb.getInt(8))
-        val json = ByteArray(glb.getInt(12)).also { glb.position(20); glb.get(it) }
-        assertEquals("2.0", JSONObject(String(json)).getJSONObject("asset").getString("version"))
-        val bin = 20 + json.size + 8
-        fun vector(offset: Int) = Vector3(glb.getFloat(offset), glb.getFloat(offset + 4), glb.getFloat(offset + 8))
-        for (triangle in 0 until 12) {
-            val (a, b, c) = (0..2).map { glb.getShort(bin + 576 + (triangle * 3 + it) * 2).toInt() }
-            val (pa, pb, pc) = listOf(a, b, c).map { vector(bin + it * 12) }
-            val normal = vector(bin + 288 + a * 12)
-            assertTrue("表が外を向く", (pb - pa).cross(pc - pa).dot(normal) > 0)
-            assertTrue("法線が外を向く", pa.dot(normal) > 0)
+    fun `箱のメッシュは表と法線が外を向く`() {
+        val vertices = boxVertices(Vector3(0.2f, 0.4f, 0.6f)).asFloatBufferInOrder()
+        val indices = boxIndices().order(ByteOrder.nativeOrder()).asIntBuffer()
+        fun vector(vertex: Int, offset: Int) =
+            (vertex * BOX_FLOATS_PER_VERTEX + offset).let {
+                Vector3(vertices[it], vertices[it + 1], vertices[it + 2])
+            }
+        assertEquals(36, indices.capacity())
+        for (first in 0 until indices.capacity() step 3) {
+            val (a, b, c) = (0..2).map { vector(indices[first + it], 0) }
+            val normal = vector(indices[first], 3)
+            assertTrue("表が外を向く", (b - a).cross(c - a).dot(normal) > 0)
+            assertTrue("法線が外を向く", a.dot(normal) > 0)
         }
     }
+
+    private fun ByteBuffer.asFloatBufferInOrder() = order(ByteOrder.nativeOrder()).asFloatBuffer()
 }

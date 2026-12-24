@@ -10,8 +10,11 @@ export interface Pose {
   readonly q: Quat;
 }
 
+/** 環境ごとに解釈が割れないよう、#rrggbb だけを受け付ける */
+export type Color = `#${string}`;
+
 export type Visual =
-  | { readonly kind: "box"; readonly size: Vec3; readonly color: string }
+  | { readonly kind: "box"; readonly size: Vec3; readonly color: Color }
   | { readonly kind: "glb"; readonly uri: string };
 
 /** bounded: 他のUIと並ぶ有限の領域 / immersive: 利用者の周囲の空間 */
@@ -53,7 +56,7 @@ export type Command =
       readonly visual: Visual;
     }
   | { readonly op: "place"; readonly id: string; readonly pose: Pose; readonly scale: number }
-  | { readonly op: "color"; readonly id: string; readonly color: string }
+  | { readonly op: "color"; readonly id: string; readonly color: Color }
   | {
       readonly op: "grab";
       readonly id: string;
@@ -102,7 +105,12 @@ export interface Diagnostic {
   readonly target?: string;
 }
 
-/** 各環境のアダプターが実装する面。 */
+/**
+ * 各環境のアダプターが実装する面。
+ * - `grab.began` 1回に対し `grab.finished` を必ず1回返す。OSが知らせない終わりはアダプターが補う。
+ * - 掴まれている間に届いた `place` と `grab` は適用しない。
+ * - イベントを渡した先で、すぐに `apply` が呼ばれることがある。
+ */
 export interface PlatformAdapter {
   readonly name: string;
   capability(key: CapabilityKey): Promise<CapabilityState>;

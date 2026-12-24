@@ -12,7 +12,8 @@ android {
     namespace = "io.github.naki0227.spatial.scenecore"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
-    defaultConfig { minSdk = 24 }
+    // SceneCoreの下限は24だが、アセットの指定に使うjava.nio.fileが26から
+    defaultConfig { minSdk = 26 }
     testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 kotlin {

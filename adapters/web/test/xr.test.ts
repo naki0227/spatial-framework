@@ -42,7 +42,7 @@ function start(spec: GrabSpec = {}) {
   stage = new Scene3D((e) => events.push(e));
   session = new Session();
   grab = new XRGrab(stage, session as unknown as XRSession, () => ({}) as XRReferenceSpace);
-  stage.create("box", at(0, 1, -1), 1, { kind: "box", size: [0.2, 0.2, 0.2], color: "#fff" });
+  stage.create("box", at(0, 1, -1), 1, { kind: "box", size: [0.2, 0.2, 0.2], color: "#ffffff" });
   const box = stage.bodies.get("box");
   if (box) box.grab = spec;
 }

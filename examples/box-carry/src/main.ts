@@ -24,28 +24,34 @@ async function show(kind: PresentationKind): Promise<void> {
   boxCarry(space, rules[choice.value as keyof typeof rules], (state) => {
     status.textContent = state;
   });
-  leave = () => space.close();
+  leave = () => {
+    // 自分で閉じるときは、閉じられたときの戻り先を開かない
+    delete space.onState;
+    return space.close();
+  };
   if (kind === "immersive") {
     space.onState = (state) => {
-      if (state === "closed") void show("bounded");
+      if (state === "closed") void change("bounded");
     };
   }
 }
 let leave: () => Promise<void> = async () => {};
 
-enter.addEventListener("click", async () => {
+/** 開いている途中の操作を受け付けず、開けなければページ内の表示へ戻す。 */
+async function change(kind: PresentationKind): Promise<void> {
+  enter.disabled = choice.disabled = true;
   await leave();
+  leave = async () => {};
   try {
-    await show("immersive");
+    await show(kind);
   } catch (error) {
     await show("bounded");
     notes.textContent = error instanceof UnsupportedError ? error.message : String(error);
   }
-});
-choice.addEventListener("change", async () => {
-  await leave();
-  await show("bounded");
-});
+  choice.disabled = false;
+  enter.disabled = (await adapter.capability("immersive")).status === "unsupported";
+}
+enter.addEventListener("click", () => change("immersive"));
+choice.addEventListener("change", () => change("bounded"));
 
-await show("bounded");
-enter.disabled = (await adapter.capability("immersive")).status === "unsupported";
+await change("bounded");

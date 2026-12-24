@@ -1,11 +1,16 @@
-import type { Entity, GrabSpec, Pose, Presentation, Vec3 } from "@spatial-framework/core";
+import type { Color, Entity, GrabSpec, Pose, Presentation, Vec3 } from "@spatial-framework/core";
 
 export type CarryState = "idle" | "held" | "placed" | "dropped";
 
 const upright = (...p: Vec3): Pose => ({ p, q: [0, 0, 0, 1] });
 const HOME = upright(-0.25, 0.9, -0.6);
 const GOAL = upright(0.25, 0.803, -0.6);
-const COLOR = { idle: "#e08a3c", held: "#f2c14e", placed: "#3fa66b", dropped: "#e08a3c" };
+const COLOR: Record<CarryState, Color> = {
+  idle: "#e08a3c",
+  held: "#f2c14e",
+  placed: "#3fa66b",
+  dropped: "#e08a3c",
+};
 
 /** 変更課題。掴み方の指定だけが変わり、下のアプリ本体は変わらない。 */
 export const rules = {

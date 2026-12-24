@@ -35,6 +35,7 @@ export class WebAdapter implements PlatformAdapter {
   readonly #stages = new Map<string, { stage: Scene3D; stop: () => Promise<void> }>();
   #emit: (events: readonly HostEvent[]) => void = () => {};
   #renderer: WebGLRenderer | undefined;
+  #opening = false;
 
   constructor(options: WebOptions) {
     this.#options = options;
@@ -55,10 +56,17 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async open(id: string, kind: PresentationKind): Promise<void> {
-    if (this.#stages.size > 0) throw new Error("close the current presentation first");
-    const stage = new Scene3D((event) => this.#emit([event]));
-    const stop = kind === "immersive" ? await this.#openXR(id, stage) : this.#openPage(stage);
-    this.#stages.set(id, { stage, stop });
+    if (this.#opening || this.#stages.size > 0) {
+      throw new Error("close the current presentation first");
+    }
+    this.#opening = true;
+    try {
+      const stage = new Scene3D((event) => this.#emit([event]));
+      const stop = kind === "immersive" ? await this.#openXR(id, stage) : this.#openPage(stage);
+      this.#stages.set(id, { stage, stop });
+    } finally {
+      this.#opening = false;
+    }
   }
 
   apply(commands: readonly Command[]): void {
@@ -144,6 +152,21 @@ export class WebAdapter implements PlatformAdapter {
     const mode = xr && (await xrMode(xr));
     if (!xr || !mode) throw new Error("WebXR is not available");
     const session = await xr.requestSession(mode, { requiredFeatures: ["local-floor"] });
+    try {
+      return await this.#startXR(id, stage, session, mode);
+    } catch (error) {
+      // 使えなかったセッションを残すと、後で終わったときに次の画面を巻き込む
+      await session.end().catch(() => {});
+      throw error;
+    }
+  }
+
+  async #startXR(
+    id: string,
+    stage: Scene3D,
+    session: XRSession,
+    mode: XRSessionMode,
+  ): Promise<() => Promise<void>> {
     const renderer = this.#getRenderer();
     renderer.xr.enabled = true;
     renderer.xr.setReferenceSpaceType("local-floor");
@@ -157,6 +180,7 @@ export class WebAdapter implements PlatformAdapter {
       this.#emit([{ type: "presentation", id, state: mapped }]);
     });
     session.addEventListener("end", () => {
+      if (this.#stages.get(id)?.stage !== stage) return;
       grab.endAll();
       renderer.setAnimationLoop(null);
       this.#closed(id);

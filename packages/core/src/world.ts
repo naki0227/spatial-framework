@@ -1,5 +1,6 @@
 import type {
   CapabilityState,
+  Color,
   Command,
   Diagnostic,
   GrabEnd,
@@ -37,11 +38,14 @@ interface Link {
   send(command: Command): void;
   report(diagnostic: Diagnostic): void;
   forget(id: string): void;
+  /** アプリの関数を呼ぶ。例外を診断に変え、後始末や他の物体の処理を止めない。 */
+  run(handler: () => void): void;
 }
 
 export class Entity {
   readonly id: string;
   readonly presentation: Presentation;
+  readonly #visual: Visual["kind"];
   #pose: Pose;
   #scale: number;
   #held = false;
@@ -49,9 +53,17 @@ export class Entity {
   #handlers: GrabHandlers = {};
   readonly #link: Link;
 
-  constructor(id: string, presentation: Presentation, pose: Pose, scale: number, link: Link) {
+  constructor(
+    id: string,
+    presentation: Presentation,
+    visual: Visual["kind"],
+    pose: Pose,
+    scale: number,
+    link: Link,
+  ) {
     this.id = id;
     this.presentation = presentation;
+    this.#visual = visual;
     this.#pose = pose;
     this.#scale = scale;
     this.#link = link;
@@ -73,28 +85,26 @@ export class Entity {
   /** 位置を変える。掴まれている間はアダプターが動かしているため、変えずにfalseを返す。 */
   place(pose: Pose, scale = this.#scale): boolean {
     if (!this.#usable("place")) return false;
-    if (this.#held) {
-      this.#link.report({
-        code: "PLACE_WHILE_HELD",
-        severity: "warning",
-        message: "The entity is being held. Move it in onEnd instead.",
-        target: this.id,
-      });
-      return false;
-    }
+    if (this.#busy("place")) return false;
     this.#pose = pose;
     this.#scale = scale;
     this.#link.send({ op: "place", id: this.id, pose, scale });
     return true;
   }
 
-  setColor(color: string): void {
-    if (this.#usable("setColor")) this.#link.send({ op: "color", id: this.id, color });
+  /** 箱の色を変える。読み込んだモデルの材質は対象外。 */
+  setColor(color: Color): void {
+    if (!this.#usable("setColor")) return;
+    checkColor(color);
+    if (this.#visual === "box") this.#link.send({ op: "color", id: this.id, color });
+    else this.#warn("COLOR_NOT_BOX", "Only boxes can be recoloured.");
   }
 
-  /** 掴めるようにする。掴み方は環境に合わせて自動で選ばれる。 */
+  /** 掴めるようにする。掴み方は環境に合わせて自動で選ばれる。掴まれている間は変えられない。 */
   grabbable(spec: GrabSpec = {}, handlers: GrabHandlers = {}): GrabChoice {
-    if (!this.#usable("grabbable")) return { use: null, unmet: ["grab"], lost: [] };
+    if (!this.#usable("grabbable") || this.#busy("grabbable")) {
+      return { use: null, unmet: ["grab"], lost: [] };
+    }
     if (spec.constrain && !spec.constrain.direction.some((n) => n !== 0)) {
       throw new RangeError("constrain.direction must not be zero");
     }
@@ -145,11 +155,11 @@ export class Entity {
       });
     } else if (event.type === "grab.began") {
       this.#held = true;
-      this.#handlers.onStart?.(this);
+      this.#link.run(() => this.#handlers.onStart?.(this));
     } else {
       this.#pose = event.pose;
       this.#scale = event.scale;
-      if (event.type === "grab.updated") this.#handlers.onMove?.(this);
+      if (event.type === "grab.updated") this.#link.run(() => this.#handlers.onMove?.(this));
       else this.#finish(event.reason);
     }
   }
@@ -157,19 +167,29 @@ export class Entity {
   #finish(reason: GrabEnd): void {
     if (!this.#held) return;
     this.#held = false;
-    this.#handlers.onEnd?.(this, reason);
+    this.#link.run(() => this.#handlers.onEnd?.(this, reason));
   }
 
   #usable(action: string): boolean {
     if (this.#alive) return true;
-    this.#link.report({
-      code: "ENTITY_GONE",
-      severity: "warning",
-      message: `${action} on a destroyed entity`,
-      target: this.id,
-    });
+    this.#warn("ENTITY_GONE", `${action} on a destroyed entity`);
     return false;
   }
+
+  #busy(action: string): boolean {
+    if (this.#held) {
+      this.#warn(`${action.toUpperCase()}_WHILE_HELD`, `Call ${action} in onEnd or later.`);
+    }
+    return this.#held;
+  }
+
+  #warn(code: string, message: string): void {
+    this.#link.report({ code, severity: "warning", message, target: this.id });
+  }
+}
+
+function checkColor(color: string): void {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new RangeError(`color must be #rrggbb: ${color}`);
 }
 
 export type PresentationState = Extract<HostEvent, { type: "presentation" }>["state"];
@@ -215,6 +235,14 @@ export class World {
       send: (command) => adapter.apply([command]),
       report: (diagnostic) => this.onDiagnostic(diagnostic),
       forget: (id) => this.#entities.delete(id),
+      run: (handler) => {
+        try {
+          handler();
+        } catch (error) {
+          const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
+          this.onDiagnostic({ code: "HANDLER_FAILED", severity: "error", message });
+        }
+      },
     };
     adapter.connect((events) => {
       for (const event of events) this.#receive(event);
@@ -246,7 +274,9 @@ export class World {
   /** @internal */
   addTo(presentation: Presentation, visual: Visual, pose: Pose, scale: number): Entity {
     if (presentation.state === "closed") throw new Error("The presentation is closed");
-    const entity = new Entity(`e${this.#next++}`, presentation, pose, scale, this.#link);
+    if (visual.kind === "box") checkColor(visual.color);
+    const id = `e${this.#next++}`;
+    const entity = new Entity(id, presentation, visual.kind, pose, scale, this.#link);
     this.#entities.set(entity.id, entity);
     this.#link.send({ op: "create", id: entity.id, in: presentation.id, pose, scale, visual });
     return entity;
@@ -254,7 +284,7 @@ export class World {
 
   #receive(event: HostEvent): void {
     if (event.type === "diagnostic") this.onDiagnostic(event.diagnostic);
-    else if (event.type === "capability") this.onCapability?.(event);
+    else if (event.type === "capability") this.#link.run(() => this.onCapability?.(event));
     else if (event.type === "presentation") this.#presentationChanged(event.id, event.state);
     else {
       const entity = this.#entities.get(event.id);
@@ -281,6 +311,6 @@ export class World {
       }
       this.#presentations.delete(id);
     }
-    presentation.onState?.(state);
+    this.#link.run(() => presentation.onState?.(state));
   }
 }

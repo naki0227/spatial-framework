@@ -13,7 +13,10 @@ import androidx.xr.scenecore.Entity
 import androidx.xr.scenecore.EntityMoveListener
 import androidx.xr.scenecore.GltfModel
 import androidx.xr.scenecore.GltfModelEntity
+import androidx.xr.scenecore.InputEvent
+import androidx.xr.scenecore.InteractableComponent
 import androidx.xr.scenecore.KhronosPbrMaterial
+import androidx.xr.scenecore.MeshEntity
 import androidx.xr.scenecore.MovableComponent
 import androidx.xr.scenecore.SpatialCapability
 import androidx.xr.scenecore.scene
@@ -37,7 +40,7 @@ import org.json.JSONObject
  *
  * @param origin Presentationの原点（床の上・利用者の位置）を、ActivitySpaceで表した姿勢。
  *   ActivitySpaceの原点は床ではなく、OSが決める距離に置かれる。
- * @param post JSへ送る文字列の受け取り手。
+ * @param post JSへ送る文字列の受け取り手。その場でJSを実行し、[receive] を呼び返してもよい。
  */
 class SceneCoreAdapter(
     private val session: Session,
@@ -50,12 +53,17 @@ class SceneCoreAdapter(
     private var presentation: String? = null
     private var root: Entity? = null
 
+    /** Activityの状態から決まる見え方と、最後に知らせた見え方。 */
+    private var activity = "interactive"
+    private var shown = "interactive"
+    private val capabilities = Consumer<Set<SpatialCapability>> { refresh() }
+
     init {
         owner.lifecycle.addObserver(this)
     }
 
     /** 固有SDKの実体。動かすとCoreの記録とずれるため、見た目の追加に使う。 */
-    fun entity(id: String): GltfModelEntity? = bodies[id]?.entity
+    fun entity(id: String): Entity? = bodies[id]?.entity
 
     /** JSから届いた文字列を渡す。 */
     fun receive(json: String) {
@@ -70,24 +78,38 @@ class SceneCoreAdapter(
                     if (failure == null) reply(message) else fail(message, failure)
                 }
             "close" -> {
-                if (message.getString("id") == presentation) close()
+                if (message.getString("id") == presentation) close(detach = true)
                 reply(message)
             }
             else -> error("unknown message: $type")
         }
     }
 
-    override fun onResume(owner: LifecycleOwner) = presentation("interactive")
+    override fun onResume(owner: LifecycleOwner) = activityIs("interactive")
 
-    override fun onPause(owner: LifecycleOwner) {
-        // pauseしてもSceneCoreは終了を知らせない
-        bodies.values.forEach(Body::interrupt)
-        presentation("visible")
+    override fun onPause(owner: LifecycleOwner) = activityIs("visible")
+
+    override fun onStop(owner: LifecycleOwner) = activityIs("hidden")
+
+    // 物体はSessionが破棄するので、触らない
+    override fun onDestroy(owner: LifecycleOwner) = close(detach = false)
+
+    private fun activityIs(state: String) {
+        activity = state
+        refresh()
     }
 
-    override fun onStop(owner: LifecycleOwner) = presentation("hidden")
+    /** 見え方が変わったら知らせる。pauseやHome Spaceへの移動では、SceneCoreは掴みの終了を知らせない。 */
+    private fun refresh() {
+        if (root == null) return
+        val now = if (granted()) activity else "hidden"
+        if (now == shown) return
+        shown = now
+        if (now != "interactive") bodies.values.toList().forEach(Body::interrupt)
+        presentation(now)
+    }
 
-    override fun onDestroy(owner: LifecycleOwner) = close()
+    private fun granted() = SpatialCapability.SPATIAL_3D_CONTENT in session.scene.spatialCapabilities
 
     private fun capability(key: String) = if (key == "bounded") "unsupported" else "available"
 
@@ -96,16 +118,20 @@ class SceneCoreAdapter(
         if (kind != "immersive") return "$kind is not supported"
         if (presentation != null) return "close the current presentation first"
         // フォーカスがないと要求は黙って無視されるので、能力の変化を待って確かめる
-        withTimeoutOrNull(FULL_SPACE_TIMEOUT_MS) { enterFullSpace() }
-            ?: return "Full Space was not granted. The activity needs focus."
-        root = Entity.create(session, id, origin, session.scene.activitySpace)
         presentation = id
+        if (withTimeoutOrNull(FULL_SPACE_TIMEOUT_MS) { enterFullSpace() } == null) {
+            presentation = null
+            return "Full Space was not granted. The activity needs focus."
+        }
+        root = Entity.create(session, id, origin, session.scene.activitySpace)
+        shown = "interactive"
+        session.scene.addSpatialCapabilitiesChangedListener(capabilities)
+        refresh()
         return null
     }
 
     private suspend fun enterFullSpace() = suspendCancellableCoroutine { waiting ->
         val scene = session.scene
-        fun granted() = SpatialCapability.SPATIAL_3D_CONTENT in scene.spatialCapabilities
         val listener =
             object : Consumer<Set<SpatialCapability>> {
                 override fun accept(now: Set<SpatialCapability>) {
@@ -120,14 +146,18 @@ class SceneCoreAdapter(
         listener.accept(emptySet())
     }
 
-    private fun close() {
-        if (presentation == null) return
-        bodies.values.forEach(Body::destroy)
+    private fun close(detach: Boolean) {
+        val id = presentation ?: return
+        val leaving = bodies.values.toList()
         bodies.clear()
-        presentation("closed")
         presentation = null
-        root?.detach()
+        if (detach) {
+            session.scene.removeSpatialCapabilitiesChangedListener(capabilities)
+            root?.parent = null
+        }
         root = null
+        leaving.forEach { it.destroy(detach) }
+        presentation("closed", id)
     }
 
     private fun apply(command: JSONObject) {
@@ -141,21 +171,22 @@ class SceneCoreAdapter(
             "place" -> body.place(command)
             "color" -> body.paint(command.getString("color"))
             "grab" -> body.grab(command)
-            "destroy" -> bodies.remove(id)?.destroy()
+            "destroy" -> bodies.remove(id)?.destroy(detach = true)
         }
     }
 
     /** 1つの物体。見た目の読み込みは非同期なので、望む状態を先に持ち、読み込めた時に反映する。 */
     private inner class Body(private val id: String, command: JSONObject) {
-        var entity: GltfModelEntity? = null
+        var entity: Entity? = null
             private set
 
         private var pose = command.getJSONObject("pose").toPose()
         private var scale = command.getDouble("scale").toFloat()
-        private var color: String? = command.getJSONObject("visual").optString("color").ifEmpty { null }
+        private var color = command.getJSONObject("visual").optString("color")
         private var mode: String? = null
         private var spec = GrabSpec(keepRotation = false, constraint = null)
         private var movable: MovableComponent? = null
+        private var touch: InteractableComponent? = null
         private var material: KhronosPbrMaterial? = null
         private var start: Pose? = null
 
@@ -170,23 +201,28 @@ class SceneCoreAdapter(
         }
 
         private suspend fun load(visual: JSONObject) {
-            val model =
+            val loaded =
                 if (visual.getString("kind") == "box") {
-                    val size = visual.getJSONArray("size")
-                    GltfModel.create(session, boxGlb(size.toVector3()), "box:$size")
+                    val paint = KhronosPbrMaterial.create(session, AlphaMode.OPAQUE)
+                    material = paint
+                    // 既定は金属。周囲の映り込みでなく、指定した色が見えるようにする
+                    paint.setMetallicFactor(0f)
+                    paint.setRoughnessFactor(1f)
+                    paint(color)
+                    val mesh = boxMesh(session, visual.getJSONArray("size").toVector3())
+                    MeshEntity.create(session, mesh, listOf(paint), pose = pose, parent = root)
                 } else {
-                    GltfModel.create(session, Paths.get(visual.getString("uri")))
+                    val model = GltfModel.create(session, Paths.get(visual.getString("uri")))
+                    GltfModelEntity.create(session, model, pose, root)
                 }
-            if (color != null) material = KhronosPbrMaterial.create(session, AlphaMode.OPAQUE)
-            val loaded = GltfModelEntity.create(session, model, pose, root)
             loaded.setScale(scale)
             entity = loaded
-            material?.let { material -> loaded.nodes.forEach { it.setMaterialOverride(material) } }
-            color?.let(::paint)
             attach()
         }
 
         fun place(command: JSONObject) {
+            // JSが離したと思って動かしても、その間に再び掴まれていることがある
+            if (start != null) return report("PLACE_WHILE_HELD", "Grabbed again before place arrived.")
             pose = command.getJSONObject("pose").toPose()
             scale = command.getDouble("scale").toFloat()
             entity?.setPose(pose)
@@ -199,7 +235,7 @@ class SceneCoreAdapter(
         }
 
         fun grab(command: JSONObject) {
-            interrupt()
+            if (start != null) return report("GRABBABLE_WHILE_HELD", "Grabbed again before the change.")
             mode = if (command.isNull("use")) null else command.getString("use")
             spec = command.getJSONObject("spec").toGrabSpec()
             attach()
@@ -208,6 +244,7 @@ class SceneCoreAdapter(
         /** 掴みを付け直す。SceneCore側に残った「移動中」の状態も捨てられる。 */
         private fun attach() {
             val target = entity ?: return
+            touch?.let(target::removeComponent)
             movable?.let(target::removeComponent)
             movable =
                 when (mode) {
@@ -219,7 +256,16 @@ class SceneCoreAdapter(
                     "os-proposed" ->
                         MovableComponent.createCustomMovable(session, false, null, moves)
                     else -> null
-                }?.also { check(target.addComponent(it)) { "could not attach MovableComponent" } }
+                }
+            // 移動イベントは入力の取消を捨てるため、入力も直接見る。当たり判定を消し合わないよう後に付ける
+            touch = movable?.let { InteractableComponent.create(session, ::onInput) }
+            for (component in listOfNotNull(movable, touch)) {
+                check(target.addComponent(component)) { "could not attach $component" }
+            }
+        }
+
+        private fun onInput(event: InputEvent) {
+            if (event.action == InputEvent.Action.CANCEL) interrupt()
         }
 
         private val moves =
@@ -231,8 +277,8 @@ class SceneCoreAdapter(
                     initialScale: Float,
                     initialParent: Entity,
                 ) {
-                    // 前の終了が届かないまま次が始まった
-                    finish("unknown")
+                    // 2つ目の手が触れても始まりが届く。同じ掴みの続きとし、最初に離れた時に終える
+                    if (start != null) return
                     start = pose
                     emit("grab.began")
                 }
@@ -282,10 +328,10 @@ class SceneCoreAdapter(
             emit("grab.finished") { withPlace().put("reason", reason) }
         }
 
-        fun destroy() {
+        fun destroy(detach: Boolean) {
             loading.cancel()
             finish("cancelled")
-            entity?.detach()
+            if (detach) entity?.parent = null
             entity = null
             material?.close()
             material = null
@@ -311,8 +357,7 @@ class SceneCoreAdapter(
             )
     }
 
-    private fun presentation(state: String) {
-        val id = presentation ?: return
+    private fun presentation(state: String, id: String? = presentation) {
         events(JSONObject().put("type", "presentation").put("id", id).put("state", state))
     }
 
@@ -332,7 +377,7 @@ class SceneCoreAdapter(
 
         /**
          * JSの `BridgeAdapter` に渡す情報。
-         * glTFの標準移動は回転を変えない（1.0.1の実装の読解。実機では未確認）。
+         * 箱とglTFの標準移動は回転を変えない（1.0.1の実装の読解。実機では未確認）。
          */
         const val INFO =
             """{"name":"scenecore","strategies":{"bounded":[],"immersive":[
@@ -342,16 +387,10 @@ class SceneCoreAdapter(
     }
 }
 
-/** 親から外す。以後の回収はSceneCoreに任せる。画面の終了時は、既に破棄されていることがある。 */
-private fun Entity.detach() {
-    if (!isDisposed) parent = null
-}
-
 private fun JSONArray.objects() = (0 until length()).map(::getJSONObject)
 
-/** CSSの16進の色（sRGB）を、材質が使うリニアの値へ直す。 */
-private fun linear(css: String): Vector4 {
-    val hex = if (css.length == 4) css.drop(1).map { "$it$it" }.joinToString("", "#") else css
+/** #rrggbb（sRGB）を、材質が使うリニアの値へ直す。 */
+private fun linear(hex: String): Vector4 {
     val color = Color.parseColor(hex)
     fun channel(value: Int): Float {
         val c = value / 255f

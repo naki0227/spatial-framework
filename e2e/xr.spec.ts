@@ -103,3 +103,41 @@ test("掴んだままコントローラーが消えたら、箱は元へ戻る",
   });
   await expect(status(page)).toHaveText("idle");
 });
+
+test("XRの開始に失敗したら、セッションを残さずページ内の表示へ戻る", async ({ page }) => {
+  await page.addInitScript({ path: "node_modules/iwer/build/iwer.min.js" });
+  await page.addInitScript(() => {
+    window.device = new IWER.XRDevice(IWER.metaQuest3);
+    window.device.installRuntime({ forceInstall: true });
+    WebGL2RenderingContext.prototype.makeXRCompatible = () => Promise.reject(new Error("no gpu"));
+  });
+  await page.goto("/");
+  await page.click("#enter");
+  await expect(page.locator("#notes")).toContainText("no gpu");
+  await expect(page.locator("body")).toHaveAttribute("data-space", "bounded");
+  expect(await page.evaluate(() => window.device.activeSession === undefined)).toBe(true);
+});
+
+test("許可を待つ間は、二重に開いたり規則を変えたりできない", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript({ path: "node_modules/iwer/build/iwer.min.js" });
+  await page.addInitScript(() => {
+    window.device = new IWER.XRDevice(IWER.metaQuest3);
+    window.device.installRuntime({ forceInstall: true });
+    const xr = navigator.xr as XRSystem;
+    const request = xr.requestSession.bind(xr);
+    xr.requestSession = async (...args) => {
+      await new Promise((r) => setTimeout(r, 400));
+      return request(...args);
+    };
+  });
+  await page.goto("/");
+  await page.click("#enter");
+  await expect(page.locator("#enter")).toBeDisabled();
+  await expect(page.locator("#rule")).toBeDisabled();
+  await expect(page.locator("body")).toHaveAttribute("data-space", "immersive");
+  await page.evaluate(() => window.device.activeSession?.end());
+  await expect(page.locator("body")).toHaveAttribute("data-space", "bounded");
+  expect(errors).toEqual([]);
+});

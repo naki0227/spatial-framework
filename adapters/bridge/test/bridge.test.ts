@@ -37,7 +37,7 @@ it("文字列の往復だけで、掴む・閉じるが動く", async () => {
   const fake = new FakeAdapter(profiles.sceneCoreLike);
   const log: string[] = [];
   const room = await new World(connect(fake), (d) => log.push(d.code)).open("bounded", "immersive");
-  const box = room.add({ kind: "box", size: [1, 1, 1], color: "#fff" }, pose);
+  const box = room.add({ kind: "box", size: [1, 1, 1], color: "#ffffff" }, pose);
   box.grabbable({}, { onEnd: (e, reason) => log.push(`${reason} ${e.pose.p}`) });
   fake.grab(box.id);
   fake.move(box.id, { ...pose, p: [2, 1, 0] });
