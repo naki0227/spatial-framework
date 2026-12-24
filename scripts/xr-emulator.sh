@@ -16,17 +16,32 @@ ls -l /dev/kvm
 ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true
 emulator -version | head -1 || true
 emulator -accel-check || true
-avdmanager list device -c | tee "$OUT/devices.txt"
-DEVICE=$(grep -im1 xr "$OUT/devices.txt" || true)
-echo no | avdmanager create avd --force -n xr -k "$IMAGE" ${DEVICE:+-d "$DEVICE"}
-cat "$HOME/.android/avd/xr.avd/config.ini" 2>/dev/null || cat "${XDG_CONFIG_HOME:-$HOME/.config}/.android/avd/xr.avd/config.ini"
+DIR="$ANDROID_HOME/$(tr ';' '/' <<<"$IMAGE")"
+ls "$DIR"
+cat "$DIR/hardware-qemu.ini" "$DIR/advancedFeatures.ini" "$DIR/devices.xml" 2>/dev/null | head -80 || true
+echo no | avdmanager create avd --force -n xr -k "$IMAGE"
+CONFIG=$(find "$HOME" -path '*avd/xr.avd/config.ini' 2>/dev/null | head -1)
+# 既定はメモリ96MB・320×640・GPUなしで、XRでは起動しない。後に書いた値が使われる
+# 画面の大きさは仮の値（公式の構成はAndroid Studioの中にあり、コマンドでは選べない）
+cat >>"$CONFIG" <<'INI'
+hw.lcd.width=2560
+hw.lcd.height=2558
+hw.lcd.density=320
+hw.ramSize=8192M
+hw.cpu.ncore=4
+hw.gpu.enabled=yes
+vm.heapSize=512M
+disk.dataPartition.size=6G
+hw.initialOrientation=landscape
+hw.keyboard=yes
+INI
 
-emulator -avd xr -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu software >"$OUT/emulator.txt" 2>&1 &
+emulator -avd xr -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -verbose -gpu software >"$OUT/emulator.txt" 2>&1 &
 EMULATOR=$!
 finish() {
-  adb exec-out screencap -p >"$OUT/screen.png" 2>/dev/null || true
-  adb logcat -d >"$OUT/logcat-full.log" 2>/dev/null || true
-  echo "== emulator"; tail -40 "$OUT/emulator.txt"
+  echo "== emulator"; grep -v "^$" "$OUT/emulator.txt" | tail -60
+  timeout 20 adb exec-out screencap -p >"$OUT/screen.png" 2>/dev/null || true
+  timeout 30 adb logcat -d >"$OUT/logcat-full.log" 2>/dev/null || true
   echo "== app"; grep -iE "$APP|AndroidRuntime|quickjs|scenecore|impress|openxr" "$OUT/logcat-full.log" | tail -80 | tee "$OUT/app.txt"
   ls -l "$OUT"
   kill "$EMULATOR" 2>/dev/null || true
