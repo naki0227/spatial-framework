@@ -57,5 +57,5 @@ jobs:
           cache: gradle
       - run: npm ci --ignore-scripts
       - run: npm run build:native
-      - run: ./gradlew testDebugUnitTest assembleRelease --console=plain
+      - run: ./gradlew testDebugUnitTest lintRelease assembleRelease --console=plain
         working-directory: adapters/scenecore
