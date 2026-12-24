@@ -33,13 +33,15 @@ finish() {
 }
 trap finish EXIT
 
-for i in $(seq 120); do
+# 起動が終わるまで待つ。進み具合も残し、止まった場所が分かるようにする
+START=$SECONDS
+until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
   kill -0 "$EMULATOR" || { echo "エミュレータが終了した"; exit 1; }
-  [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
-  [ "$i" = 120 ] && { echo "10分待っても起動しない"; exit 1; }
-  sleep 5
+  [ $((SECONDS - START)) -lt "${BOOT_LIMIT:-900}" ] || { echo "${BOOT_LIMIT:-900}秒待っても起動しない"; exit 1; }
+  echo "$((SECONDS - START))秒: $(timeout 10 adb devices | sed -n 2p) $(timeout 10 adb shell getprop init.svc.bootanim 2>/dev/null)"
+  sleep 20
 done
-echo "起動: ${i}回目の確認"
+echo "起動まで$((SECONDS - START))秒"
 adb shell getprop ro.build.fingerprint
 adb shell pm list features | grep -i xr || true
 adb install -r "$APK"
