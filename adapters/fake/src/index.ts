@@ -43,10 +43,16 @@ export const profiles = {
     name: "fake-scenecore",
     kinds: ["immersive"],
     strategies: [
-      { id: "os-managed", rotate: "free", scale: "locked", constrain: [], native: ["affordance"] },
+      {
+        id: "os-managed",
+        rotate: "locked",
+        scale: "locked",
+        constrain: [],
+        native: ["affordance"],
+      },
       {
         id: "os-proposed",
-        rotate: "selectable",
+        rotate: "locked",
         scale: "locked",
         constrain: ["plane", "axis"],
         native: ["affordance"],

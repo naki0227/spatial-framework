@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { chooseGrab, constrainPose, type GrabStrategy, type Pose } from "../src/index.ts";
+import shared from "../../../spec/cases/constrain-pose.json" with { type: "json" };
+import {
+  chooseGrab,
+  constrainPose,
+  type GrabSpec,
+  type GrabStrategy,
+  type Pose,
+} from "../src/index.ts";
+
+interface Case {
+  readonly name: string;
+  readonly start: Pose;
+  readonly proposed: Pose;
+  readonly spec: GrabSpec;
+  readonly expected: Pose;
+}
+const cases = shared.cases as unknown as readonly Case[];
 
 const os: GrabStrategy = {
   id: "os-managed",
@@ -46,18 +62,12 @@ describe("chooseGrab", () => {
 });
 
 describe("constrainPose", () => {
-  const start: Pose = { p: [1, 1, 1], q: [0, 0, 0, 1] };
-  const turned: Pose = { p: [2, 3, 4], q: [0, 1, 0, 0] };
-
-  it("面: 法線方向だけを捨てる", () => {
-    expect(constrainPose(start, turned, { constrain: onTable }).p).toEqual([2, 1, 4]);
-  });
-  it("軸: 軸方向だけを残す。向きの長さに影響されない", () => {
-    const spec = { constrain: { shape: "axis", direction: [0, 0, -5] } } as const;
-    expect(constrainPose(start, turned, spec).p).toEqual([1, 1, 4]);
-  });
-  it("rotate:falseだけが回転を止める", () => {
-    expect(constrainPose(start, turned, { rotate: false })).toEqual({ p: [2, 3, 4], q: start.q });
-    expect(constrainPose(start, turned, {})).toEqual(turned);
+  // Kotlinのアダプターも同じ事例で検査する
+  it.each(cases)("$name", ({ start, proposed, spec, expected }) => {
+    const pose = constrainPose(start, proposed, spec);
+    for (const [i, n] of expected.p.entries()) {
+      expect(Math.abs((pose.p[i] ?? Number.NaN) - n)).toBeLessThan(shared.tolerance);
+    }
+    expect(pose.q).toEqual(expected.q);
   });
 });

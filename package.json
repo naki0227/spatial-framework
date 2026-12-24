@@ -7,6 +7,7 @@
   },
   "workspaces": [
     "packages/*",
+    "adapters/bridge",
     "adapters/fake",
     "adapters/web",
     "examples/*"
@@ -19,6 +20,7 @@
     "test": "vitest run",
     "build": "vite build examples/box-carry",
     "size": "node scripts/core-size.mjs",
+    "build:native": "esbuild examples/box-carry/src/native.ts --bundle --format=iife --target=es2022 --outfile=examples/box-carry/dist-native/app.js",
     "dev": "vite examples/box-carry",
     "e2e": "playwright test",
     "check:repo": "node scripts/check-repo.mjs"

@@ -1,0 +1,176 @@
+package io.github.naki0227.spatial.scenecore
+
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.xr.runtime.Session
+import androidx.xr.runtime.SessionCreateSuccess
+import androidx.xr.runtime.math.Pose
+import androidx.xr.runtime.math.Quaternion
+import androidx.xr.runtime.math.Ray
+import androidx.xr.runtime.math.Vector3
+import androidx.xr.scenecore.GltfModelEntity
+import androidx.xr.scenecore.MovableComponent
+import androidx.xr.scenecore.testing.MovableComponentTester
+import androidx.xr.scenecore.testing.SceneCoreTestRule
+import com.dokar.quickjs.QuickJs
+import com.dokar.quickjs.binding.function
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+
+/**
+ * Webと同じ `box-carry.ts` を、JSエンジンからSceneCoreの公式フェイクへつないで動かす。
+ * 公開APIの使い方と契約の検査であり、実機の入力・表示・操作感の証明ではない。
+ */
+@RunWith(RobolectricTestRunner::class)
+class BoxCarryTest {
+    @get:Rule val rule = SceneCoreTestRule()
+
+    private val controller = Robolectric.buildActivity(ComponentActivity::class.java)
+    private val js = QuickJs.create(Dispatchers.Unconfined)
+    private val toNative = ArrayDeque<String>()
+    private val toScript = ArrayDeque<String>()
+    private val states = mutableListOf<String>()
+    private val diagnostics = mutableListOf<String>()
+    private lateinit var adapter: SceneCoreAdapter
+
+    @Before
+    fun setUp() {
+        controller.setup()
+        val activity = controller.get()
+        val created = runBlocking { Session.create(activity, lifecycleOwner = activity) }
+        val origin = Pose(Vector3(0f, -1.2f, 1.5f), Quaternion.Identity)
+        adapter =
+            SceneCoreAdapter((created as SessionCreateSuccess).session, activity, origin, toScript::addLast)
+    }
+
+    @After fun tearDown() = js.close()
+
+    private fun start(rule: String) {
+        js.function("hostPost") { toNative.addLast(it[0] as String) }
+        js.function("hostReport") {
+            (if (it[0] == "state") states else diagnostics).add(it[1] as String)
+        }
+        run(File(System.getProperty("spatial.script")!!).readText())
+        run("start(${SceneCoreAdapter.INFO}, '$rule')")
+        settle()
+    }
+
+    private fun run(code: String) = runBlocking { js.evaluate<Any?>("$code;0") }
+
+    /** 両側の文字列とmain looperの仕事がなくなるまで進める。 */
+    private fun settle() {
+        do {
+            shadowOf(Looper.getMainLooper()).idle()
+            while (toNative.isNotEmpty()) adapter.receive(toNative.removeFirst())
+            while (toScript.isNotEmpty()) run("hostReceive(${JSONObject.quote(toScript.removeFirst())})")
+            shadowOf(Looper.getMainLooper()).idle()
+        } while (toNative.isNotEmpty() || toScript.isNotEmpty())
+    }
+
+    // 台・目標・箱の順に作られる
+    private val box: GltfModelEntity
+        get() = checkNotNull(adapter.entity("e3"))
+
+    private fun hand(): MovableComponentTester =
+        rule.createTester(box.getComponentsOfType(MovableComponent::class.java).single())
+
+    private val ray = Ray(Vector3.Zero, Vector3.Forward)
+
+    private fun at(x: Float, y: Float) = Pose(Vector3(x, y, -0.6f), Quaternion.Identity)
+
+    private fun MovableComponentTester.grab() {
+        triggerOnMoveStart(ray, box.getPose(), Vector3.One, checkNotNull(box.parent))
+        settle()
+    }
+
+    private fun MovableComponentTester.release(pose: Pose) {
+        triggerOnMoveUpdate(ray, pose, Vector3.One)
+        triggerOnMoveEnd(ray, pose, Vector3.One)
+        settle()
+    }
+
+    @Test
+    fun `標準の移動で運び、目標で離すとplaced、外ならdropped`() {
+        start("free")
+        hand().run {
+            assertTrue(isSystemMovable)
+            assertEquals(false, isScaleInZ)
+            grab()
+            release(at(0.25f, 0.9f))
+            grab()
+            release(at(0.6f, 0.9f))
+        }
+        assertEquals(listOf("idle", "held", "placed", "held", "dropped"), states)
+        assertEquals(emptyList<String>(), diagnostics)
+    }
+
+    @Test
+    fun `机の面だけの規則では、OSの提案を面へ直して書き戻す`() {
+        start("table")
+        hand().run {
+            assertEquals(false, isSystemMovable)
+            grab()
+            release(at(0.25f, 1.6f))
+        }
+        assertEquals(0.9f, box.getPose().translation.y, 1e-5f)
+        assertEquals("placed", states.last())
+    }
+
+    @Test
+    fun `できない拡縮は、黙らずに知らせる`() {
+        start("resize")
+        assertEquals(listOf("GRAB_UNMET: Not available here: scale"), diagnostics)
+        assertEquals(listOf("idle"), states)
+    }
+
+    @Test
+    fun `運んでいる途中でpauseすると中断になり、元の場所へ戻って再び掴める`() {
+        start("free")
+        hand().run {
+            grab()
+            triggerOnMoveUpdate(ray, at(0.1f, 1f), Vector3.One)
+        }
+        controller.pause()
+        settle()
+        assertEquals(listOf("idle", "held", "idle"), states)
+        assertEquals(-0.25f, box.getPose().translation.x, 1e-5f)
+        controller.resume()
+        hand().run {
+            grab()
+            release(at(0.25f, 0.9f))
+        }
+        assertEquals("placed", states.last())
+    }
+
+    @Test
+    fun `運んでいる途中でdestroyしても、終了を伝えて落ちない`() {
+        start("free")
+        hand().grab()
+        controller.pause().stop().destroy()
+        settle()
+        assertEquals(listOf("idle", "held", "idle"), states)
+        assertEquals(emptyList<String>(), diagnostics)
+    }
+
+    @Test
+    fun `開けないときは、待たせたままにせず理由を返す`() {
+        start("free")
+        adapter.receive("""{"type":"open","call":99,"id":"p9","kind":"immersive"}""")
+        shadowOf(Looper.getMainLooper()).idle()
+        val answer = JSONObject(toScript.removeLast())
+        assertEquals("failed", answer.getString("type"))
+        assertEquals("close the current presentation first", answer.getString("reason"))
+    }
+}
