@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "jsx": "react-jsx",
+    "customConditions": ["react-native"],
+    "lib": ["ES2022", "DOM"], "types": ["react"],
+    "strict": true, "noEmit": true, "skipLibCheck": true, "allowSyntheticDefaultImports": true
+  },
+  "include": ["src/*.tsx"]
+}

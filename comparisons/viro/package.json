@@ -1,0 +1,25 @@
+{
+  "name": "compare-box-carry-viro",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "description": "Throwaway comparison code. Not a product.",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "web": "node tools/web.mjs"
+  },
+  "dependencies": {
+    "@reactvision/react-viro": "3.6.0",
+    "@reactvision/viro-web-renderer": "1.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native": "0.88.2",
+    "react-native-web": "0.22.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "esbuild": "0.28.2",
+    "puppeteer-core": "26.3.0",
+    "typescript": "5.9.3"
+  }
+}

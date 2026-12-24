@@ -1,0 +1,26 @@
+{
+  "name": "compare-box-carry-webspatial",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "description": "Throwaway comparison code. Not a product.",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "browser": "node tools/browser.mjs"
+  },
+  "dependencies": {
+    "@webspatial/core-sdk": "2.0.0",
+    "@webspatial/react-sdk": "2.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@webspatial/builder": "2.0.0",
+    "@webspatial/platform-visionos": "2.0.0",
+    "esbuild": "0.28.2",
+    "puppeteer-core": "26.3.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "compare-box-carry-three-live",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "description": "Throwaway comparison code. Not a product.",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "validate": "for f in src/*.scene.js; do three-live validate $f || exit 1; done",
+    "emulate": "node tools/emulate.mjs"
+  },
+  "dependencies": {
+    "three-live": "2.0.1"
+  },
+  "devDependencies": {
+    "@types/webxr": "0.5.24",
+    "esbuild": "0.28.2",
+    "iwer": "2.10.0",
+    "puppeteer-core": "26.3.0",
+    "typescript": "5.9.3"
+  }
+}
