@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages", "adapters", "examples", "e2e", "*.ts"]
+  "include": ["packages", "adapters", "examples", "e2e", "scripts/*.ts", "*.ts"]
 }

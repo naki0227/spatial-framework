@@ -4,29 +4,41 @@
 
 ## 本人の判断待ち
 
-- [ ] 作る範囲と中止条件（ADR 0001）
-- [ ] 言語と実行方式（ADR 0002）
-- [ ] 目標が衝突したときの原則（ADR 0003）
-- [ ] 最初の2環境。Macと実機の有無の確認を含む（ADR 0006）
-- [ ] ライセンス（ADR 0007）
-- [ ] 残りのADR 0004・0005の承認
+- [ ] ライセンス（ADR 0007）。推奨はApache-2.0。決まるまで `LICENSE` を置かない
+- [ ] GitHubの既定ブランチを `main` に切り替える（設定画面での操作が必要）
+- [ ] ADR 0004・0005の確認（試作では採用済み）
+- [ ] three-liveへの報告・貢献をするか。貢献にはGoogleのCLAへの署名が要る
 
-## 承認後
+## 次にやること
 
-- [ ] 段階1: three-live・ViroReact・WebSpatialで箱と変更課題を書く
-- [ ] Phase 2: CI（formatter / linter / typecheck / unit / contract / build / 依存ライセンスとSDK混入の検査）。機能とは別コミット
-- [ ] 段階2: Core・fake・Webアダプター
-- [ ] 段階3以降は [poc-plan.md](poc-plan.md)
+- [ ] SceneCoreの両手拡縮を、生の入力から裏側で吸収する（ネイティブ版の実装が参考になる）
+- [ ] 段階4: AndroidのJSホストを作って測る（React Nativeのモジュール / Hermesの自前埋込）。Activityを含む実際に起動できるアプリにする
+- [ ] 段階5: Android XRエミュレータでイベント順・原点・見た目を確かめる
 
-## 要確認
+## 要確認（実機・エミュレータ）
 
-- [ ] visionOS: `ManipulationComponent` の許可要否と、追跡を失ったときの終了理由（実機）
-- [ ] SceneCore: 移動イベントの頻度と、必ず終了が届くか（実機）
+- [ ] SceneCore: `MovableComponent` と `InteractableComponent` を同じ物体に付けたときの動作。取消を拾えるか
+- [ ] SceneCore: 両手が同時に触れたときの動き。床の高さの求め方。移動イベントの頻度
+- [ ] visionOSのSafariで、つまむ入力から掴めるか
+- [ ] visionOS: `ManipulationComponent` の許可要否と、追跡を失ったときの終了理由
+- [ ] 操作感・追従・性能・メモリ
+
+## その他の確認
+
 - [ ] fork版React Nativeの継続性
 - [ ] Meta SDKへの任意依存の可否（条文の専門家確認）
 - [ ] 名前。候補の単独名はnpm・crates.ioですべて使用済み。商標は未調査
+- [ ] Gradleの依存の検証（`verification-metadata.xml`）。Maven Centralのミラーを使っているため
 
 ## 保留
 
+- visionOSアダプター（Macを使えるようになるまで）
 - 外部計測アダプター（計測室を使える時期が決まるまで）
+- 掴める状態の解除、終わった後の慣性、イベントの時刻・左右の手（使う実例が出るまで）
 - MCPサーバー、コード生成器、2D表示グラス向けの別プロファイル
+
+## 完了
+
+- [x] Phase 0・1: 調査と設計
+- [x] Phase 2: CI（検査・ブラウザ・SceneCoreの3ジョブ）
+- [x] Phase 3の段階1〜3: 既存OSS・Web・SceneCore・ネイティブ別の比較

@@ -1,21 +1,33 @@
 # spatial-framework (working name)
 
-> **Status: research and design. There is no usable code yet.**
-> No platform listed here is supported, and nothing has been verified on a device.
+> **Status: prototype.** One sample app runs from the same TypeScript in a web page, in WebXR and on Jetpack SceneCore.
+> This was checked only in an emulated WebXR runtime and against SceneCore's official test fakes. **Nothing has been verified on a device**, and there is no launchable Android app yet.
 
 An experiment in sharing one application codebase across spatial computing platforms (WebXR, visionOS, Android XR and later OpenXR devices) without flattening what each platform does well.
 
-The proposal is a thin semantic layer, not an engine: apps declare intent such as "this object is grabbable", each platform's own system carries it out, and anything that could not be honoured is reported instead of silently degraded. Rendering stays with RealityKit, Jetpack SceneCore or three.js.
+It is a thin semantic layer, not an engine: apps declare intent such as "this object is grabbable", each platform's own system carries it out, and anything that could not be honoured is reported instead of silently degraded. Rendering stays with RealityKit, Jetpack SceneCore or three.js.
 
-Existing projects already cover much of this space, notably [three-live](https://github.com/google/three-live), [ViroReact](https://github.com/ReactVision/viro), [WebSpatial](https://github.com/webspatial/webspatial-sdk) and [Godot](https://github.com/godotengine/godot). The first step is therefore to test whether they are already enough. "They are" would be a valid result.
+Existing projects already cover much of this space, notably [three-live](https://github.com/google/three-live), [ViroReact](https://github.com/ReactVision/viro), [WebSpatial](https://github.com/webspatial/webspatial-sdk) and [Godot](https://github.com/godotengine/godot). We wrote the same app with three of them and natively. [The comparison](docs/experiments/03-comparison.md) (Japanese) is candid: for a single app the shared layer costs more code than it saves. What it adds is a contract for how a grab ends.
+
+```ts
+const space = await world.open("immersive", "bounded");
+const box = space.add({ kind: "box", size: [0.2, 0.2, 0.2], color: "#e08a3c" }, pose);
+box.grabbable(
+  { constrain: { shape: "plane", direction: [0, 1, 0] } },
+  { onEnd: (box, reason) => judge(box.pose, reason) },
+);
+```
+
+Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGENTS.md](AGENTS.md).
 
 ## 日本語
 
-空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**調査と設計の段階**で、使えるコードはまだありません。対応済みの環境も、実機で確認した事項もありません。
+空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptの箱アプリが、Webページ・WebXR・Android XR（SceneCore）で動きます。ただし確認は模擬環境までで、**実機で確かめたことはありません**。Androidで起動できるアプリもまだありません。
 
 | 読みたいこと | 資料 |
 |---|---|
-| 設計案と、決める必要があること | [docs/design/architecture.md](docs/design/architecture.md) |
+| 比較実験の結果 | [docs/experiments/03-comparison.md](docs/experiments/03-comparison.md) |
+| 設計 | [docs/design/architecture.md](docs/design/architecture.md) |
 | 設計判断の理由 | [docs/adr/](docs/adr/) |
 | PoCと比較実験の計画 | [docs/poc-plan.md](docs/poc-plan.md) |
 | 調査結果と出典 | [docs/research/](docs/research/) |

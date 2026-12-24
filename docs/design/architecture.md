@@ -1,6 +1,7 @@
 # アーキテクチャ
 
 更新: 2026-12-24（UTC）。Core・Web・SceneCoreの試作に合わせて更新した。確認は、ブラウザ＋WebXR模擬環境と、SceneCoreの公式フェイクまで。**実機では何も確かめていない。**
+比較の結果: [実験03](../experiments/03-comparison.md)
 根拠: [調査01〜07](../research/) と相互レビュー [08](../research/08-cross-review-facts.md)・[09](../research/09-cross-review-reasoning.md)。以下の `[03]` などは調査資料の番号。
 
 ## 決定の状況
