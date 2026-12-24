@@ -16,3 +16,7 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "adapter-scenecore"
+
+// アダプターを使って起動できるアプリ。APKはnpm run build:nativeの後に作る
+include(":box-carry")
+project(":box-carry").projectDir = file("../../examples/box-carry/android")
