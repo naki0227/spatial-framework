@@ -13,7 +13,8 @@ df -h / | tail -1
 ls -l /dev/kvm
 # yesはパイプが閉じると失敗扱いになるので、その終了コードは見ない
 (yes || true) | sdkmanager --install emulator platform-tools "$IMAGE" >"$OUT/sdk.txt" 2>&1 || { tail -30 "$OUT/sdk.txt"; exit 1; }
-emulator -version | head -1
+ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true
+emulator -version | head -1 || true
 emulator -accel-check || true
 avdmanager list device -c | tee "$OUT/devices.txt"
 DEVICE=$(grep -im1 xr "$OUT/devices.txt" || true)
