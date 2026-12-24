@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Box Carry</title>
+    <style>
+      body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1d2733; background: #eef1f4; }
+      #view { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+      #panel { position: fixed; inset: 16px auto auto 16px; display: grid; gap: 8px; max-width: 20rem; }
+      #panel h1 { margin: 0; font-size: 1.25rem; }
+      #panel p { margin: 0; }
+      button, select { font: inherit; padding: 6px 10px; justify-self: start; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" aria-label="箱と台。箱をドラッグして青い目標へ運ぶ"></canvas>
+    <div id="panel">
+      <h1>Box Carry</h1>
+      <p>箱を青い目標へ運んでください。</p>
+      <label>動かし方
+        <select id="rule">
+          <option value="free">自由</option>
+          <option value="upright">回転しない</option>
+          <option value="table">机の面だけ</option>
+          <option value="resize">大きさも変える</option>
+        </select>
+      </label>
+      <button type="button" id="enter" disabled>XRで開く</button>
+      <p>状態: <output id="status"></output></p>
+      <p id="notes" role="status"></p>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

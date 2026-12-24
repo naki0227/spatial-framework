@@ -12,11 +12,15 @@
     "examples/*"
   ],
   "scripts": {
-    "check": "npm run lint && npm run typecheck && npm test",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run size",
     "lint": "biome ci .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
+    "build": "vite build examples/box-carry",
+    "size": "node scripts/core-size.mjs",
+    "dev": "vite examples/box-carry",
+    "e2e": "playwright test",
     "check:repo": "node scripts/check-repo.mjs"
   },
   "devDependencies": {
