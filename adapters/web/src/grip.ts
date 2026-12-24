@@ -30,19 +30,22 @@ export class Grip {
   }
 }
 
+/** 両手がほぼ重なって始まると比が発散するため、間隔が狭い間は比でなく差で広げる。 */
+export const stretch = (from: number, to: number, scale: number): number =>
+  clampScale(scale * (1 + (to - from) / Math.max(from, 0.1)));
+
 /** 両手の間隔の変化を倍率にする。 */
 export class Stretch {
   readonly #distance: number;
   readonly #scale: number;
 
   constructor(a: Vector3, b: Vector3, scale: number) {
-    // 両手がほぼ重なった状態で始めても、倍率が発散しないようにする
-    this.#distance = Math.max(a.distanceTo(b), 0.02);
+    this.#distance = a.distanceTo(b);
     this.#scale = scale;
   }
 
   at(a: Vector3, b: Vector3): number {
-    return clampScale((this.#scale * a.distanceTo(b)) / this.#distance);
+    return stretch(this.#distance, a.distanceTo(b), this.#scale);
   }
 }
 

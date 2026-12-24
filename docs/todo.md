@@ -4,13 +4,11 @@
 
 ## 本人の判断待ち
 
-- [ ] ADR 0008: Three-Liveを形の供給元として使う方針
 - [ ] ADR 0004・0005の確認（試作では採用済み）
 - [ ] three-liveへの報告・貢献をするか。貢献にはGoogleのCLAへの署名が要る
 
 ## 次にやること
 
-- [ ] SceneCoreの両手拡縮を、生の入力から裏側で吸収する（ネイティブ版の実装が参考になる）
 - [ ] 段階4: AndroidのJSホストを作って測る（React Nativeのモジュール / Hermesの自前埋込）。Activityを含む実際に起動できるアプリにする
 - [ ] Three-LiveのGLBがSceneCoreの実物で読めるか（エミュレータ）。箱以外の物体の色を変える手段
 - [ ] 段階5: Android XRエミュレータでイベント順・原点・見た目を確かめる
@@ -18,7 +16,8 @@
 ## 要確認（実機・エミュレータ）
 
 - [ ] SceneCore: `MovableComponent` と `InteractableComponent` を同じ物体に付けたときの動作。取消を拾えるか
-- [ ] SceneCore: 両手が同時に触れたときの動き。床の高さの求め方。移動イベントの頻度
+- [ ] SceneCore: 両手の拡縮。2つの手の入力が同じ物体に届くか、視線とピンチで片手と両手が切り替わる間隔（今は200 msまで待つ）
+- [ ] SceneCore: 床の高さの求め方。移動イベントの頻度
 - [ ] visionOSのSafariで、つまむ入力から掴めるか
 - [ ] visionOS: `ManipulationComponent` の許可要否と、追跡を失ったときの終了理由
 - [ ] 操作感・追従・性能・メモリ
@@ -39,6 +38,8 @@
 
 ## 完了
 
+- [x] SceneCoreの両手拡縮（模擬環境のみ）
+- [x] ADR 0008: 形はThree-Live、掴みはこちら
 - [x] ライセンス（Apache-2.0）と既定ブランチ `main`
 - [x] Three-LiveのGLBをWebで掴む確認（実験04）
 - [x] Phase 0・1: 調査と設計

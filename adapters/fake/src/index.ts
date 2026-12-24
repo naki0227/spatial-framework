@@ -57,6 +57,13 @@ export const profiles = {
         constrain: ["plane", "axis"],
         native: ["affordance"],
       },
+      {
+        id: "app-computed",
+        rotate: "locked",
+        scale: "selectable",
+        constrain: ["plane", "axis"],
+        native: [],
+      },
     ],
     knowsEndReason: false,
   },

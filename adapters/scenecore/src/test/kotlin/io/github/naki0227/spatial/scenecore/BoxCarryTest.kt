@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.SessionCreateSuccess
+import androidx.xr.runtime.math.Matrix4
 import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Quaternion
 import androidx.xr.runtime.math.Ray
@@ -19,6 +20,7 @@ import androidx.xr.scenecore.testing.SceneCoreTestRule
 import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.binding.function
 import java.io.File
+import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -134,11 +136,80 @@ class BoxCarryTest {
         assertEquals("placed", states.last())
     }
 
+    /** 手の光線を、箱のある奥行きの面に向けて注入する。xは箱の座標、奥行きは変えない。 */
+    private fun point(pointer: InputEvent.Pointer, action: InputEvent.Action, x: Float, gaze: Boolean = false) {
+        val touch = box.getComponentsOfType(InteractableComponent::class.java).single()
+        val eye = Vector3(x, 0f, 2f)
+        rule.createTester<InteractableComponentTester>(touch)
+            .triggerOnInputEvent(
+                InputEvent(
+                    if (gaze) InputEvent.Source.GAZE_AND_GESTURE else InputEvent.Source.HANDS,
+                    pointer,
+                    0L,
+                    eye,
+                    Vector3.Forward,
+                    action,
+                    listOf(InputEvent.HitInfo(box, eye + Vector3.Forward, Matrix4.Identity)),
+                )
+            )
+        settle()
+    }
+
+    private val left = InputEvent.Pointer.LEFT
+    private val right = InputEvent.Pointer.RIGHT
+    private val down = InputEvent.Action.DOWN
+    private val move = InputEvent.Action.MOVE
+    private val up = InputEvent.Action.UP
+
     @Test
-    fun `できない拡縮は、黙らずに知らせる`() {
+    fun `両手で広げながら運べて、片手が残る間は続く`() {
         start("resize")
-        assertEquals(listOf("GRAB_UNMET: Not available here: scale"), diagnostics)
-        assertEquals(listOf("idle"), states)
+        assertEquals(listOf("GRAB_NATIVE_LOST"), diagnostics.map { it.substringBefore(":") })
+        assertEquals(0, box.getComponentsOfType(MovableComponent::class.java).size)
+        point(left, down, -0.30f)
+        point(right, down, -0.20f)
+        point(right, move, -0.10f)
+        assertEquals(2f, box.getScale(), 1e-3f)
+        assertEquals(-0.25f, box.getPose().translation.x, 1e-3f)
+        point(left, up, -0.30f)
+        assertEquals(listOf("idle", "held"), states)
+        point(right, move, 0.40f)
+        assertEquals(2f, box.getScale(), 1e-3f)
+        assertEquals(0.25f, box.getPose().translation.x, 1e-3f)
+        point(right, up, 0.40f)
+        assertEquals("placed", states.last())
+    }
+
+    @Test
+    fun `拡縮の途中で取り消されると、大きさも元へ戻る`() {
+        start("resize")
+        point(left, down, -0.30f)
+        point(right, down, -0.20f)
+        point(right, move, -0.10f)
+        point(left, InputEvent.Action.CANCEL, -0.30f)
+        assertEquals("held", states.last())
+        point(right, InputEvent.Action.CANCEL, -0.10f)
+        assertEquals("idle", states.last())
+        assertEquals(1f, box.getScale(), 1e-3f)
+    }
+
+    @Test
+    fun `視線とピンチが片手から両手へ切り替わっても、掴みは途切れない`() {
+        start("resize")
+        val cancel = InputEvent.Action.CANCEL
+        point(InputEvent.Pointer.DEFAULT, down, -0.25f, gaze = true)
+        point(InputEvent.Pointer.DEFAULT, cancel, -0.25f, gaze = true)
+        point(left, down, -0.25f, gaze = true)
+        point(right, down, -0.25f, gaze = true)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        settle()
+        assertEquals(listOf("idle", "held"), states)
+        point(left, cancel, -0.25f, gaze = true)
+        point(right, cancel, -0.25f, gaze = true)
+        assertEquals("held", states.last())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        settle()
+        assertEquals("idle", states.last())
     }
 
     @Test

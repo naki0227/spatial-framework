@@ -13,7 +13,7 @@
 | 制約とOSの操作感が衝突したとき | 裏側で自動的に選び、失うものを報告する | [0003](../adr/0003-declarative-grab-and-ownership.md) |
 | 最初の2環境 | WebXR × Jetpack SceneCore | [0006](../adr/0006-poc-environments.md) |
 | ライセンス | Apache-2.0 | [0007](../adr/0007-license.md) |
-| Three-Liveとの関係 | **本人の確認待ち**。形はThree-Live、掴みの契約はこちら | [0008](../adr/0008-three-live.md) |
+| Three-Liveとの関係 | 形はThree-Live、掴みの契約はこちら | [0008](../adr/0008-three-live.md) |
 
 ## 1. 構想に対する指摘
 

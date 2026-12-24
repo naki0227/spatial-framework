@@ -27,7 +27,7 @@ export class XRGrab {
     this.#space = space;
     session.addEventListener("selectstart", (event) => this.#start(event));
     session.addEventListener("select", (event) => this.#selected.add(event.inputSource));
-    session.addEventListener("selectend", (event) => this.#end(event.inputSource, session));
+    session.addEventListener("selectend", (event) => this.#end(event, session));
   }
 
   /** 毎フレーム呼ぶ。姿勢が取れないフレームは直前の位置を保つ。 */
@@ -70,15 +70,22 @@ export class XRGrab {
     }
   }
 
-  #end(source: XRInputSource, session: XRSession): void {
+  #end({ frame, inputSource: source }: XRInputSourceEvent, session: XRSession): void {
     for (const hold of this.#holds.values()) if (hold.second?.source === source) delete hold.second;
     const hold = this.#holds.get(source);
     if (!hold) return;
     this.#holds.delete(source);
+    // もう一方の手が残っていれば、その手で掴み続ける
+    const { body, second } = hold;
+    const other = second && this.#hand(frame, second.source);
+    if (other) {
+      this.#holds.set(second.source, { body, grip: new Grip(other, body.pose, body.grab ?? {}) });
+      return;
+    }
     // 仕様上、正常に離したときだけselectendの前にselectが届く
     const tracked = [...session.inputSources].includes(source);
     const reason = this.#selected.has(source) ? "released" : tracked ? "cancelled" : "lost";
-    this.#stage.finished(hold.body, reason);
+    this.#stage.finished(body, reason);
   }
 
   #hand(frame: XRFrame, source: XRInputSource): Matrix4 | undefined {

@@ -1,6 +1,7 @@
 import { Matrix4, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { Grip, Stretch, toMatrix } from "../src/grip.ts";
+import shared from "../../../spec/cases/stretch.json" with { type: "json" };
+import { Grip, Stretch, stretch, toMatrix } from "../src/grip.ts";
 
 const quarter = Math.SQRT1_2;
 
@@ -23,6 +24,10 @@ describe("Grip", () => {
 });
 
 describe("Stretch", () => {
+  it.each(shared.cases)("$name", ({ from, to, scale, expected }) => {
+    expect(Math.abs(stretch(from, to, scale) - expected)).toBeLessThan(shared.tolerance);
+  });
+
   const o = new Vector3();
   const x = (n: number) => new Vector3(n, 0, 0);
   it("両手の間隔に比例し、極端な値にはならない", () => {

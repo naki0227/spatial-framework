@@ -7,6 +7,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Ray
+import androidx.xr.runtime.math.Vector3
 import androidx.xr.runtime.math.Vector4
 import androidx.xr.scenecore.AlphaMode
 import androidx.xr.scenecore.Entity
@@ -25,6 +26,8 @@ import java.util.function.Consumer
 import kotlin.coroutines.resume
 import kotlin.math.pow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -189,6 +192,9 @@ class SceneCoreAdapter(
         private var touch: InteractableComponent? = null
         private var material: KhronosPbrMaterial? = null
         private var start: Pose? = null
+        private var hands: HandGrab? = null
+        private val reach = mutableMapOf<InputEvent.Pointer, Float>()
+        private var handover: Job? = null
 
         private val loading = scope.launch {
             try {
@@ -258,14 +264,67 @@ class SceneCoreAdapter(
                     else -> null
                 }
             // 移動イベントは入力の取消を捨てるため、入力も直接見る。当たり判定を消し合わないよう後に付ける
-            touch = movable?.let { InteractableComponent.create(session, ::onInput) }
+            touch = mode?.let { InteractableComponent.create(session, ::onInput) }
             for (component in listOfNotNull(movable, touch)) {
                 check(target.addComponent(component)) { "could not attach $component" }
             }
         }
 
         private fun onInput(event: InputEvent) {
-            if (event.action == InputEvent.Action.CANCEL) interrupt()
+            if (mode == "app-computed") onHand(event)
+            else if (event.action == InputEvent.Action.CANCEL) interrupt()
+        }
+
+        private fun onHand(event: InputEvent) {
+            val hand = event.pointerType
+            when (event.action) {
+                InputEvent.Action.DOWN -> {
+                    val hit = event.hitInfoList.firstOrNull()?.hitPosition
+                    val aim = hit ?: origin.transformPoint(pose.translation)
+                    reach[hand] = Vector3.distance(event.origin, aim)
+                    handover?.cancel()
+                    val held = hands ?: HandGrab(spec, pose, scale).also { hands = it }
+                    held.down(hand, event.point())
+                    if (start == null) {
+                        start = pose
+                        emit("grab.began")
+                    }
+                }
+                InputEvent.Action.MOVE -> {
+                    val held = hands?.takeIf { hand in it } ?: return
+                    held.move(hand, event.point())
+                    pose = held.pose
+                    scale = held.scale
+                    entity?.setPose(pose)
+                    entity?.setScale(scale)
+                    emit("grab.updated") { withPlace() }
+                }
+                InputEvent.Action.UP -> letGo(hand) { finish("released") }
+                InputEvent.Action.CANCEL ->
+                    letGo(hand) {
+                        // 視線とピンチでは、片手と両手が切り替わる時にも取消が届き、別の入力が続く
+                        if (event.source == InputEvent.Source.GAZE_AND_GESTURE) {
+                            handover = scope.launch {
+                                delay(HANDOVER_MS)
+                                finish("cancelled")
+                            }
+                        } else {
+                            finish("cancelled")
+                        }
+                    }
+            }
+        }
+
+        private fun letGo(hand: InputEvent.Pointer, whenLast: () -> Unit) {
+            val held = hands?.takeIf { hand in it } ?: return
+            held.up(hand)
+            if (held.isEmpty) whenLast()
+        }
+
+        /** 光線の上の、掴んだ時と同じ距離にある点。親の座標で返す。 */
+        private fun InputEvent.point(): Vector3 {
+            val far = reach.getValue(pointerType)
+            return this@SceneCoreAdapter.origin.inverse.transformPoint(this.origin + direction.toNormalized() * far)
         }
 
         private val moves =
@@ -325,6 +384,8 @@ class SceneCoreAdapter(
         private fun finish(reason: String) {
             if (start == null) return
             start = null
+            hands = null
+            handover?.cancel()
             emit("grab.finished") { withPlace().put("reason", reason) }
         }
 
@@ -375,6 +436,9 @@ class SceneCoreAdapter(
     companion object {
         private const val FULL_SPACE_TIMEOUT_MS = 5_000L
 
+        /** 視線とピンチの片手と両手が切り替わるのを待つ時間。実機では未確認。 */
+        private const val HANDOVER_MS = 200L
+
         /**
          * JSの `BridgeAdapter` に渡す情報。
          * 箱とglTFの標準移動は回転を変えない（1.0.1の実装の読解。実機では未確認）。
@@ -382,7 +446,8 @@ class SceneCoreAdapter(
         const val INFO =
             """{"name":"scenecore","strategies":{"bounded":[],"immersive":[
             {"id":"os-managed","rotate":"locked","scale":"locked","constrain":[],"native":["affordance"]},
-            {"id":"os-proposed","rotate":"locked","scale":"locked","constrain":["plane","axis"],"native":["affordance"]}
+            {"id":"os-proposed","rotate":"locked","scale":"locked","constrain":["plane","axis"],"native":["affordance"]},
+            {"id":"app-computed","rotate":"locked","scale":"selectable","constrain":["plane","axis"],"native":[]}
             ]}}"""
     }
 }

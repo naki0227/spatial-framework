@@ -114,6 +114,20 @@ describe("XRGrab", () => {
     expect(last()?.type).toBe("grab.finished");
   });
 
+  it("先に掴んだ手を離しても、残った手で掴み続ける", () => {
+    start({ scale: true });
+    const [a, b] = [new Source(true, at(-0.05, 1, -1)), new Source(true, at(0.05, 1, -1))];
+    down(a);
+    down(b);
+    up(a);
+    expect(types()).toEqual(["grab.began"]);
+    b.grip = at(0.25, 1, -1);
+    tick();
+    expect(last()).toMatchObject({ pose: { p: [expect.closeTo(0.2), 1, -1] }, scale: 1 });
+    up(b);
+    expect(last()).toMatchObject({ type: "grab.finished", reason: "released" });
+  });
+
   it("持っている間に箱が消えても、終了を二重に送らない", () => {
     const hand = new Source(false, at(0, 1, 0));
     down(hand);

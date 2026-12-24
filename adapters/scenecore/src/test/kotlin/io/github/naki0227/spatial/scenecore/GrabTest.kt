@@ -35,6 +35,18 @@ class GrabTest {
     }
 
     @Test
+    fun `拡縮の計算がWebと同じ事例を満たす`() {
+        val shared = JSONObject(File(System.getProperty("spatial.cases"), "stretch.json").readText())
+        val cases = shared.getJSONArray("cases")
+        for (i in 0 until cases.length()) {
+            val case = cases.getJSONObject(i)
+            fun value(name: String) = case.getDouble(name).toFloat()
+            val actual = stretch(value("from"), value("to"), value("scale"))
+            assertEquals(case.getString("name"), value("expected"), actual, 1e-5f)
+        }
+    }
+
+    @Test
     fun `箱のメッシュは表と法線が外を向く`() {
         val vertices = boxVertices(Vector3(0.2f, 0.4f, 0.6f)).asFloatBufferInOrder()
         val indices = boxIndices().order(ByteOrder.nativeOrder()).asIntBuffer()

@@ -10,7 +10,11 @@ import org.json.JSONObject
 internal data class Constraint(val shape: String, val direction: Vector3)
 
 /** Coreの `GrabSpec` のうち、この環境で守る必要があるもの。 */
-internal data class GrabSpec(val keepRotation: Boolean, val constraint: Constraint?)
+internal data class GrabSpec(
+    val keepRotation: Boolean,
+    val constraint: Constraint?,
+    val scale: Boolean = false,
+)
 
 /** Coreの `constrainPose` と同じ計算。`spec/cases/constrain-pose.json` で両方を検査する。 */
 internal fun constrainPose(start: Pose, proposed: Pose, spec: GrabSpec): Pose {
@@ -30,6 +34,7 @@ internal fun JSONObject.toGrabSpec(): GrabSpec =
             optJSONObject("constrain")?.let {
                 Constraint(it.getString("shape"), it.getJSONArray("direction").toVector3())
             },
+        scale = optBoolean("scale"),
     )
 
 internal fun JSONObject.toPose(): Pose {

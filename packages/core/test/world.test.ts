@@ -160,7 +160,7 @@ describe("環境の差", () => {
     vision.box.grabbable(flat);
     expect(vision.codes()).toEqual(["GRAB_NATIVE_LOST"]);
     const sceneCore = await setup(profiles.sceneCoreLike);
-    expect(sceneCore.box.grabbable({ scale: true }).unmet).toEqual(["scale"]);
+    expect(sceneCore.box.grabbable({ rotate: true }).unmet).toEqual(["rotate"]);
     expect(sceneCore.codes()).toEqual(["GRAB_UNMET"]);
   });
 });
