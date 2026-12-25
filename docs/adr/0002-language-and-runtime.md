@@ -34,6 +34,8 @@ CoreとKotlinのアダプターは、JSON文字列の往復だけでつながっ
 
 2026-12-25追記: Android用のQuickJSも、x86_64のエミュレータでは動いた（[実験05](../experiments/05-xr-emulator.md)）。arm64の実機は未確認。
 
+2026-12-25追記（**提案、本人の承認待ち**）: 項目3のAndroid側は、QuickJSに決める。React Nativeは圧縮後で5.6 MB以上増え、画面の部品は使わない。Hermes単体はC++のつなぎを自作する必要がある。公式の `javascriptengine` は、試した環境に必要な機能がなかった（[実験08](../experiments/08-js-hosts.md)）。visionOS側は未決のまま。
+
 ## 欠点とリスク
 - RNのvisionOS版は、競合でもあるViroの開発元1社のforkに依存し、実績は約3か月半。
 - RNからSceneCoreを使う実例は見つかっていない。
