@@ -20,6 +20,8 @@ box.grabbable(
 
 Two smaller parts sit beside the core. `packages/tracking` reads poses from an external system such as Vicon, and `packages/glance` shows short messages on glasses that have no 3D display. `npm run dev:guide` combines them: the tracker knows where the box and the wearer are, so even glasses without tracking can say "25 cm to the right". Only synthetic data has been used so far.
 
+`npm run dev:room` is a second, larger sample: arranging furniture with undo, add, remove and save. It was written twice, shared and native, to see [whether the gap grows with features](docs/experiments/06-room-layout.md) (Japanese). It does, but only modestly.
+
 Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGENTS.md](AGENTS.md).
 
 ## 日本語
@@ -31,6 +33,7 @@ Viconなどの外部計測と、2D表示のグラスにも、Coreとは別の小
 | 読みたいこと | 資料 |
 |---|---|
 | 比較実験の結果 | [docs/experiments/03-comparison.md](docs/experiments/03-comparison.md) |
+| 機能を増やした時の比較 | [docs/experiments/06-room-layout.md](docs/experiments/06-room-layout.md) |
 | 設計 | [docs/design/architecture.md](docs/design/architecture.md) |
 | 設計判断の理由 | [docs/adr/](docs/adr/) |
 | PoCと比較実験の計画 | [docs/poc-plan.md](docs/poc-plan.md) |

@@ -31,7 +31,7 @@
 ## 2. 全体像
 
 ```text
-アプリ（TypeScript・1つのコード）   examples/box-carry
+アプリ（TypeScript・1つのコード）   examples/box-carry、room-layout
   │ 宣言（物体・grabbable）と、意味のあるイベントだけ
   ▼
 Core（依存ゼロ）                    packages/core
