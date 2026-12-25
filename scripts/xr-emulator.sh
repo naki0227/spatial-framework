@@ -49,11 +49,6 @@ EMULATOR=$!
 finish() {
   echo "== emulator"; grep -v "^$" "$OUT/emulator.txt" | grep -E 'INFO|WARNING|ERROR|FATAL' | tail -25
   timeout 30 adb logcat -d >"$OUT/logcat-full.log" 2>/dev/null || true
-  # 固まった時は、どこで止まったかをOSの記録から出す
-  echo "== 固まった記録"
-  timeout 60 adb shell dumpsys dropbox --print data_app_anr >"$OUT/anr.txt" 2>/dev/null || true
-  grep -E "^(Subject|Process|Activity):" "$OUT/anr.txt" | cut -c1-200 || true
-  awk '/^"(main|DefaultDispatcher|OpenXr|Session)/{p=1} /^$/{p=0} p' "$OUT/anr.txt" | cut -c1-170 | head -150 || true
   echo "== app"; grep -E " $(adb shell pidof "$APP" 2>/dev/null || echo none) |AndroidRuntime.*(FATAL|Exception)" "$OUT/logcat-full.log" | grep -v "non-JNI local reference" | cut -c1-240 | tail -90 | tee "$OUT/app.txt"
   ls -l "$OUT"
   kill "$EMULATOR" 2>/dev/null || true
@@ -65,6 +60,17 @@ finish() {
   done
 }
 trap finish EXIT
+
+# 固まったアプリにデバッガーをつなぎ、各スレッドが止まっている場所を出す
+stacks() {
+  adb forward tcp:8700 "jdwp:$(adb shell pidof "$APP" | tr -d '\r')"
+  (sleep 3; echo suspend; sleep 3; echo "where all"; sleep 8; echo resume; echo quit) |
+    timeout 60 jdb -attach localhost:8700 >"$OUT/stacks.txt" 2>&1 || true
+  adb forward --remove tcp:8700 || true
+  awk '/^ *(main\[1\] )?[^ \[].*:$/{p = /main:|DefaultDispatcher/} p' "$OUT/stacks.txt" | cut -c1-150 | head -160
+  echo "（全部で$(wc -l <"$OUT/stacks.txt")行）"
+  head -5 "$OUT/stacks.txt"
+}
 
 # 起動が終わるまで待つ。進み具合も残し、止まった場所が分かるようにする
 START=$SECONDS
@@ -130,8 +136,8 @@ if [ "$TAG" = RoomLayout ]; then
     else
       echo "試行$n: $WAIT秒でホームへ → 開かない"
       adb logcat -d -s "$TAG":V | tail -3
-      adb shell input tap 700 300
-      sleep 15
+      adb shell dumpsys activity activities | grep -E "topResumedActivity|ResumedActivity:" | head -4 || true
+      stacks
       FROZEN=$((FROZEN + 1))
       [ "$FROZEN" -lt 3 ] || break
     fi
