@@ -11,7 +11,7 @@ Webは実ブラウザで動かした。visionOS / Android XRは**ソースの読
 
 | 載せ方 | 判定 | 根拠 |
 |---|---|---|
-| A. Three-Liveで物体ごとにGLBを作り、既存のアダプターで置いて掴む | **Webで動作を確認**。SceneCoreはファイルを読む経路があるだけで未確認 | `comparisons/three-live-layer` |
+| A. Three-Liveで物体ごとにGLBを作り、既存のアダプターで置いて掴む | **Webで動作を確認**。**Android XRのエミュレータでも確認**（2026-12-25）。実機は未確認 | `comparisons/three-live-layer` |
 | B. visionOSで、Three-Liveが作ったRealityKitの物体に `ManipulationComponent` を付ける | 作れそう。Macが必要 | `XRLiveRealityKitSession.entity(forNode:)` が公開。移動・終了の通知はないので、こちらで受ける |
 | C. Android XRで、Three-Liveの場面描画に載せる | **今は不可** | 下記 |
 
@@ -33,7 +33,20 @@ Cが不可な理由:
 
 最後の行は、Three-Live単体では31行の補いが要った（[実験01](01-existing-oss.md)）。
 
-足りなかったこと: Coreの `setColor` は箱だけなので、「掴むと色が変わる」をGLBではまだ表せない。
+### Android XRのエミュレータ（2026-12-25）
+
+箱のアプリの箱を、同じGLBに差し替えた。APKの `assets` に `mug.glb` を入れ、箱を足す行を `{ kind: "glb", uri: "mug.glb" }` に変えただけで、アダプターは変えていない。
+
+| 確認 | 結果 |
+|---|---|
+| 表示 | 3回の起動とも、形も大きさも正しく出た |
+| 掴んで運び、目標で離す | `placed` になった |
+| 掴んだままホームへ移る | 中断になり、元の場所へ戻った。戻った後にまた掴めた |
+| 色 | 背景が出る前は正しい赤茶色。出た後は黒い。箱の側面と同じで、背景の照明による（[実験05](05-xr-emulator.md)） |
+
+### GLBの色替えは、今は足さない
+
+Coreの `setColor` は箱だけで、GLBに使うと `COLOR_NOT_BOX` を知らせる。SceneCoreには素材を差し替える `GltfModelNode.setMaterialOverride` があり、作ることはできそう（未検証）。ただし素材が丸ごと替わり、元の模様や質感が消える。掴んでいる印だけなら、隣に箱を置いてその色を変えれば足りる。GLB自体の色を変えたいアプリが出たら見直す。
 
 ## 構想との重なり
 
