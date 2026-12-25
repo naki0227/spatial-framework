@@ -49,12 +49,12 @@ jobs:
       # 並列にするとシミュレーターを複製するので、起動済みの1台だけを使う
       - run: >-
           xcodebuild test-without-building -scheme SpatialRealityKit
-          -destination "$DESTINATION" -parallel-testing-enabled NO
+          -destination "$DESTINATION" -parallel-testing-enabled NO -collect-test-diagnostics never
         working-directory: adapters/realitykit
         timeout-minutes: 10
   app:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,10 +81,10 @@ jobs:
         timeout-minutes: 10
       - run: scripts/visionos-simulator.sh "$RUNNER_TEMP/visionos" BoxCarry boxcarry box-carry "state idle" 150,88,37
       - run: scripts/visionos-simulator.sh "$RUNNER_TEMP/visionos" RoomLayout room room-layout "state " 125,48,35
-      # 遅い時に、CPUとメモリのどちらが足りないのかを残す
-      - run: uptime; memory_pressure | tail -1; sysctl hw.memsize vm.swapusage; ps -Aro %cpu,rss,comm | head -8
+      # 遅い時の手がかり。シミュレーターの起動後は、CPUの待ちが数百になる（実験10）
+      - run: uptime; sysctl hw.ncpu; memory_pressure | tail -1; ps -Arco %cpu,time,rss,comm | sed -n 1,20p
       - run: >-
           xcodebuild test-without-building -project examples/visionos/Samples.xcodeproj -scheme RoomLayout
           -destination "$DESTINATION" -derivedDataPath "$RUNNER_TEMP/visionos/build"
-          -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
-        timeout-minutes: 12
+          -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO
+        timeout-minutes: 20
