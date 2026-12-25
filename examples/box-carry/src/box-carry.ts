@@ -28,7 +28,7 @@ export function boxCarry(
 ): Entity {
   space.add({ kind: "box", size: [0.9, 0.04, 0.5], color: "#8d99ae" }, upright(0, 0.78, -0.6));
   space.add({ kind: "box", size: [0.26, 0.006, 0.26], color: "#2b6777" }, GOAL);
-  const box = space.add({ kind: "glb", uri: "mug.glb" }, HOME);
+  const box = space.add({ kind: "box", size: [0.2, 0.2, 0.2], color: COLOR.idle }, HOME);
 
   const become = (state: CarryState): void => {
     if (box.alive) box.setColor(COLOR[state]);
