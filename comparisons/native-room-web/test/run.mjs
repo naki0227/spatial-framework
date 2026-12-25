@@ -97,6 +97,14 @@ await hand(0, 0.9, -0.35, 1);
 await hand(0.4, 1.3, -0.35, 1);
 await hand(0.4, 1.3, -0.35, 0);
 assert.deepEqual(await cell(3), [17, 10]);
+// 開き直しても残り、壊れていれば使わない
+await page.reload();
+await sleep(500);
+assert.deepEqual(await cell(3), [17, 10]);
+await page.evaluate(() => localStorage.setItem("room", "{"));
+await page.reload();
+await sleep(500);
+assert.deepEqual(await cell(3), [17, 0]);
 assert.deepEqual(errors, []);
 console.log("ok");
 await browser.close();

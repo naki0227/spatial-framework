@@ -27,6 +27,8 @@ import {
   type Item,
   positionOf,
   ROOM,
+  restore,
+  save,
   sizeOf,
   snap,
   turn,
@@ -56,10 +58,10 @@ function addBox(size: readonly [number, number, number], color: string, position
 addBox([ROOM[0], 0.02, ROOM[1]], "#d9d2c5", [0, FLOOR - 0.01, -0.6]);
 
 // 状態
-let history = [INITIAL];
+let history = [restore(localStorage.getItem("room")) ?? INITIAL];
 let at = 0;
 const current = () => history[at];
-let nextId = INITIAL.length;
+let nextId = Math.max(-1, ...current().map(({ id }) => id)) + 1;
 let selected = -1; // 最後に掴むか足した家具
 const target = () => current().find(({ id }) => id === selected);
 const meshes = new Map<number, Mesh>();
@@ -95,6 +97,7 @@ function sync() {
 function tell(text: string) {
   const item = target();
   message.textContent = text || (item ? `選択中: ${catalog[item.kind].label}` : "");
+  localStorage.setItem("room", save(current()));
   document.body.dataset.layout = JSON.stringify(current());
   undo.disabled = at === 0;
   redo.disabled = at === history.length - 1;

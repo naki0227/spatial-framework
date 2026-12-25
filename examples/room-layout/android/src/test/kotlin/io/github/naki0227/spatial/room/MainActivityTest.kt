@@ -73,4 +73,18 @@ class MainActivityTest {
         controller.pause().stop().destroy()
         shadowOf(Looper.getMainLooper()).idle()
     }
+
+    @Test
+    fun `画面が作り直されても、配置が残る`() {
+        controller.setup()
+        await("開く") { items().size == 4 }
+        drag("e5", 0.012f, -0.34f)
+        await("揃う") { items()[3].getInt("col") == 9 }
+        val before = activity
+        controller.recreate()
+        await("戻る") { activity !== before && items().size == 4 }
+        assertEquals(9, items()[3].getInt("col"))
+        controller.pause().stop().destroy()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
 }

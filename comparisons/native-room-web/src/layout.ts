@@ -82,3 +82,27 @@ export function findSpace(items: readonly Item[], id: number, kind: Item["kind"]
     }
   }
 }
+
+export const save = (items: readonly Item[]) => JSON.stringify({ version: 1, items });
+
+/** 保存した配置を読む。1つでもおかしければ、全体を使わない。 */
+export function restore(saved: string | null): readonly Item[] | undefined {
+  try {
+    const data = JSON.parse(saved ?? "null");
+    if (data?.version !== 1) return undefined;
+    const items: Item[] = [];
+    for (const { id, kind, col, row, turned } of data.items) {
+      const item = { id, kind, col, row, turned };
+      if (!Object.hasOwn(catalog, kind) || typeof turned !== "boolean") return undefined;
+      if (![id, col, row].every(Number.isSafeInteger) || id < 0) return undefined;
+      const { col: c, row: r } = inside(item);
+      if (c !== col || r !== row || items.some((other) => other.id === id || overlap(other, item))) {
+        return undefined;
+      }
+      items.push(item);
+    }
+    return items;
+  } catch {
+    return undefined;
+  }
+}

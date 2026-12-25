@@ -35,7 +35,8 @@ const world = new World(adapter, (d) => {
 async function show(kind: PresentationKind): Promise<void> {
   const space = await world.open(kind);
   document.body.dataset.space = kind;
-  room = new Room(space, (state) => {
+  room = new Room(space, localStorage.getItem("room"), (state) => {
+    localStorage.setItem("room", state.saved);
     undo.disabled = !state.canUndo;
     redo.disabled = !state.canRedo;
     turn.disabled = remove.disabled = !state.selected;

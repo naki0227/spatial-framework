@@ -104,6 +104,26 @@ class RoomActivityTest {
     }
 
     @Test
+    fun `画面が作り直されても、配置が残る`() {
+        drag(3, 0.012f, -0.34f)
+        controller.recreate()
+        idle()
+        assertEquals(9 to 10, cell(3))
+        assertEquals(4, activity.furniture.size)
+    }
+
+    @Test
+    fun `壊れた保存内容は使わない`() {
+        val lamp = Item(0, Kind.LAMP, 0, 0)
+        assertEquals(INITIAL, restore(INITIAL.save()))
+        assertEquals(emptyList<Item>(), restore(emptyList<Item>().save()))
+        val broken =
+            listOf(listOf(lamp.copy(col = 19)), listOf(lamp, lamp.copy(id = 1, col = 1)), listOf(lamp, lamp))
+        for (items in broken) assertEquals(null, restore(items.save()))
+        for (text in listOf("{", "{}", null)) assertEquals(null, restore(text))
+    }
+
+    @Test
     fun `pauseすると元へ戻る`() {
         grab(3).triggerOnMoveUpdate(ray, Pose(Vector3(0f, 1f, -0.34f)), Vector3.One)
         idle()

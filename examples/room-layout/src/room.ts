@@ -82,26 +82,58 @@ function findSpace(items: readonly Item[], id: number, kind: Item["kind"]): Item
   return undefined;
 }
 
+const save = (items: readonly Item[]): string => JSON.stringify({ version: 1, items });
+
+/** 保存した配置を読む。1つでもおかしければ、全体を使わない。 */
+function restore(saved: string | null): readonly Item[] | undefined {
+  try {
+    const data = JSON.parse(saved ?? "null");
+    if (data?.version !== 1) return undefined;
+    const items: Item[] = [];
+    for (const { id, kind, col, row, turned } of data.items) {
+      const item = { id, kind, col, row, turned };
+      if (!Object.hasOwn(catalog, kind) || typeof turned !== "boolean") return undefined;
+      if (![id, col, row].every(Number.isSafeInteger) || id < 0) return undefined;
+      const { col: c, row: r } = inside(item);
+      if (
+        c !== col ||
+        r !== row ||
+        items.some((other) => other.id === id || overlap(other, item))
+      ) {
+        return undefined;
+      }
+      items.push(item);
+    }
+    return items;
+  } catch {
+    return undefined;
+  }
+}
+
 export interface RoomState {
   readonly items: readonly Item[];
   readonly selected: Item | undefined;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   readonly message: string;
+  /** 次に開く時に渡す文字列 */
+  readonly saved: string;
 }
 
 /** 家具を床の上で動かして並べる。どの環境でも同じコードが動く。 */
 export class Room {
-  #history: (readonly Item[])[] = [INITIAL];
+  #history: (readonly Item[])[];
   #at = 0;
   /** 最後に掴むか足した家具 */
   #selected = -1;
-  #nextId = INITIAL.length;
+  #nextId: number;
   readonly #space: Presentation;
   readonly #entities = new Map<number, Entity>();
   readonly #onChange: (state: RoomState) => void;
 
-  constructor(space: Presentation, onChange: (state: RoomState) => void) {
+  constructor(space: Presentation, saved: string | null, onChange: (state: RoomState) => void) {
+    this.#history = [restore(saved) ?? INITIAL];
+    this.#nextId = Math.max(-1, ...this.#items.map(({ id }) => id)) + 1;
     this.#space = space;
     this.#onChange = onChange;
     space.add(
@@ -222,6 +254,7 @@ export class Room {
       selected: this.#target,
       canUndo: this.#at > 0,
       canRedo: this.#at < this.#history.length - 1,
+      saved: save(this.#items),
       message: message || (this.#target ? `選択中: ${catalog[this.#target.kind].label}` : ""),
     });
   }

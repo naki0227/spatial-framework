@@ -4,6 +4,9 @@ import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Quaternion
 import androidx.xr.runtime.math.Vector3
 import kotlin.math.roundToInt
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 // 並べ方の規則。描画には触れない。1マスは5 cm
 private const val CELL = 0.05f
@@ -51,7 +54,7 @@ data class Item(val id: Int, val kind: Kind, val col: Int, val row: Int, val tur
     fun turn() = copy(turned = !turned).inside()
 
     /** はみ出した分だけ、部屋の中へ戻す。 */
-    private fun inside() = copy(col = col.coerceIn(0, COLS - cols), row = row.coerceIn(0, ROWS - rows))
+    fun inside() = copy(col = col.coerceIn(0, COLS - cols), row = row.coerceIn(0, ROWS - rows))
 
     fun overlaps(other: Item) =
         col < other.col + other.cols &&
@@ -77,4 +80,47 @@ fun List<Item>.findSpace(id: Int, kind: Kind): Item? {
         if (fits(item)) return item
     }
     return null
+}
+
+fun List<Item>.save(): String {
+    val all = JSONArray()
+    for (item in this) {
+        all.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("kind", item.kind.name)
+                .put("col", item.col)
+                .put("row", item.row)
+                .put("turned", item.turned)
+        )
+    }
+    return JSONObject().put("version", 1).put("items", all).toString()
+}
+
+/** 保存した配置を読む。1つでもおかしければ、全体を使わない。 */
+fun restore(saved: String?): List<Item>? {
+    try {
+        val data = JSONObject(saved ?: return null)
+        if (data.getInt("version") != 1) return null
+        val all = data.getJSONArray("items")
+        val items = mutableListOf<Item>()
+        for (i in 0 until all.length()) {
+            val entry = all.getJSONObject(i)
+            val kind = Kind.entries.find { it.name == entry.getString("kind") } ?: return null
+            val item =
+                Item(
+                    entry.getInt("id"),
+                    kind,
+                    entry.getInt("col"),
+                    entry.getInt("row"),
+                    entry.getBoolean("turned"),
+                )
+            if (item.id < 0 || item != item.inside() || items.any { it.id == item.id }) return null
+            if (!items.fits(item)) return null
+            items += item
+        }
+        return items
+    } catch (_: JSONException) {
+        return null
+    }
 }

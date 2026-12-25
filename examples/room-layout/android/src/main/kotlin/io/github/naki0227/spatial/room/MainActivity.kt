@@ -46,6 +46,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var message: TextView
     private lateinit var host: ScriptHost
 
+    private val store
+        get() = getPreferences(MODE_PRIVATE)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         message = TextView(this)
@@ -88,7 +91,8 @@ class MainActivity : ComponentActivity() {
         host = ScriptHost(lifecycleScope, onPost = { adapter.receive(it) }, onReport = ::show)
         adapter = SceneCoreAdapter(session, this, origin, host::receive)
         host.run(assets.open("app.js").bufferedReader().use { it.readText() })
-        host.run("startRoom(${SceneCoreAdapter.INFO})")
+        val saved = store.getString("room", null)?.let(JSONObject::quote)
+        host.run("startRoom(${SceneCoreAdapter.INFO}, $saved)")
     }
 
     private fun show(kind: String, text: String) {
@@ -103,6 +107,7 @@ class MainActivity : ComponentActivity() {
             }
         } else if (kind == "state") {
             state = JSONObject(text)
+            store.edit().putString("room", state.getString("saved")).apply()
             turn.isEnabled = state.has("selected")
             remove.isEnabled = state.has("selected")
             message.text = state.getString("message")

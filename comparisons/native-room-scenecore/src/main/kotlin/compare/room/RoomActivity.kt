@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 class RoomActivity : ComponentActivity() {
     private var history = listOf(INITIAL)
     private var at = 0
-    private var nextId = INITIAL.size
+    private var nextId = 0
     private var selected = -1 // 最後に掴むか足した家具
     internal val items
         get() = history[at]
@@ -47,6 +47,9 @@ class RoomActivity : ComponentActivity() {
     private lateinit var session: Session
     private lateinit var root: Entity
 
+    private val store
+        get() = getPreferences(MODE_PRIVATE)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         message = TextView(this)
@@ -67,6 +70,8 @@ class RoomActivity : ComponentActivity() {
         panel.addView(catalog)
         panel.addView(buttons)
         setContentView(panel)
+        history = listOf(restore(store.getString("room", null)) ?: INITIAL)
+        nextId = (items.maxOfOrNull { it.id } ?: -1) + 1
         lifecycleScope.launch {
             val result = Session.create(this@RoomActivity, lifecycleOwner = this@RoomActivity)
             if (result is SessionCreateSuccess) {
@@ -169,6 +174,7 @@ class RoomActivity : ComponentActivity() {
     }
 
     private fun tell(text: String) {
+        store.edit().putString("room", items.save()).apply()
         message.text = text.ifEmpty { target()?.let { "選択中: ${it.kind.label}" } ?: "" }
         turn.isEnabled = target() != null
         remove.isEnabled = target() != null

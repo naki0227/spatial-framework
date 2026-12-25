@@ -6,13 +6,13 @@ import { Room, type RoomState } from "../src/room.ts";
 const at = (x: number, y: number, z: number): Pose => ({ p: [x, y, z], q: [0, 0, 0, 1] });
 
 describe.each(Object.values(profiles))("$name", (profile) => {
-  async function start() {
+  async function start(saved: string | null = null) {
     const adapter = new FakeAdapter(profile);
     const diagnostics: Diagnostic[] = [];
     let state: RoomState | undefined;
     const world = new World(adapter, (d) => diagnostics.push(d));
     const space = await world.open("bounded", "immersive");
-    const room = new Room(space, (next) => {
+    const room = new Room(space, saved, (next) => {
       state = next;
     });
     const errors = () => diagnostics.filter((d) => d.severity === "error");
@@ -136,6 +136,38 @@ describe.each(Object.values(profiles))("$name", (profile) => {
     room.turn();
     expect(message()).toBe("ここでは回せません");
     expect(state()?.selected?.turned).toBe(false);
+  });
+
+  it("保存した配置で始められ、足した家具のIDは重ならない", async () => {
+    const first = await start();
+    first.drag(3, 0.012, -0.34);
+    first.room.add("lamp");
+    first.room.turn();
+    const { state, room } = await start(first.state()?.saved);
+    expect(state()?.items).toEqual(first.state()?.items);
+    expect(state()?.canUndo).toBe(false);
+    room.add("lamp");
+    expect(state()?.items.map(({ id }) => id)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it("全部片づけた部屋も保存できる", async () => {
+    const { state } = await start('{"version":1,"items":[]}');
+    expect(state()?.items).toEqual([]);
+  });
+
+  const lamp = { id: 0, kind: "lamp", col: 0, row: 0, turned: false };
+  it.each([
+    ["JSONでない", "{"],
+    ["版が違う", JSON.stringify({ version: 2, items: [] })],
+    ["一覧がない", JSON.stringify({ version: 1 })],
+    ["知らない家具", JSON.stringify({ version: 1, items: [{ ...lamp, kind: "toString" }] })],
+    ["部屋の外", JSON.stringify({ version: 1, items: [{ ...lamp, col: 19 }] })],
+    ["数でない", JSON.stringify({ version: 1, items: [{ ...lamp, row: "0" }] })],
+    ["重なっている", JSON.stringify({ version: 1, items: [lamp, { ...lamp, id: 1, col: 1 }] })],
+    ["IDが同じ", JSON.stringify({ version: 1, items: [lamp, { ...lamp, col: 5 }] })],
+  ])("保存した内容が壊れていれば使わない: %s", async (_, saved) => {
+    const { state } = await start(saved);
+    expect(state()?.items.length).toBe(4);
   });
 
   it("掴んだまま閉じても例外にならない", async () => {
