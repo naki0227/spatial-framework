@@ -1,0 +1,10 @@
+{
+  "platform": "Viconの橋渡し",
+  "features": [
+    {
+      "name": "計測した位置を読む",
+      "level": "simulated",
+      "evidence": "docs/adr/0009-tracking-and-glance.md"
+    }
+  ]
+}

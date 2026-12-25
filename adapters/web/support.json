@@ -1,0 +1,35 @@
+{
+  "platform": "Webページ・WebXR",
+  "features": [
+    {
+      "name": "ページで、マウスで掴んで運ぶ",
+      "level": "emulated",
+      "evidence": "e2e/page.spec.ts"
+    },
+    {
+      "name": "WebXRで、コントローラーで掴んで運ぶ",
+      "level": "emulated",
+      "evidence": "e2e/xr.spec.ts"
+    },
+    {
+      "name": "机の面だけを動く制約",
+      "level": "emulated",
+      "evidence": "e2e/xr.spec.ts"
+    },
+    {
+      "name": "入力が途中で消えたら中断にする",
+      "level": "emulated",
+      "evidence": "e2e/xr.spec.ts"
+    },
+    {
+      "name": "GLBの表示と掴み",
+      "level": "emulated",
+      "evidence": "docs/experiments/04-three-live-layering.md"
+    },
+    {
+      "name": "空間に浮かぶボタンの板",
+      "level": "emulated",
+      "evidence": "docs/experiments/07-shared-buttons.md"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "platform": "Android XRのボタンの板",
+  "features": [
+    {
+      "name": "文とボタンの表示、押した時の動作",
+      "level": "emulated",
+      "evidence": "docs/experiments/05-xr-emulator.md"
+    }
+  ]
+}

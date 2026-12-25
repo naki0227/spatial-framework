@@ -1,0 +1,40 @@
+{
+  "platform": "Android XR（Jetpack SceneCore）",
+  "features": [
+    {
+      "name": "手で掴んで運ぶ",
+      "level": "emulated",
+      "evidence": "docs/experiments/05-xr-emulator.md"
+    },
+    {
+      "name": "視線とつまむ操作で掴む",
+      "level": "emulated",
+      "evidence": "docs/experiments/05-xr-emulator.md"
+    },
+    {
+      "name": "ホームへの移動や入力の取消を中断にする",
+      "level": "emulated",
+      "evidence": "docs/experiments/05-xr-emulator.md"
+    },
+    {
+      "name": "机の面だけを動く制約",
+      "level": "simulated",
+      "evidence": "adapters/scenecore/src/test/kotlin/io/github/naki0227/spatial/scenecore/BoxCarryTest.kt"
+    },
+    {
+      "name": "両手での拡縮",
+      "level": "simulated",
+      "evidence": "adapters/scenecore/src/test/kotlin/io/github/naki0227/spatial/scenecore/BoxCarryTest.kt"
+    },
+    {
+      "name": "床の高さに合わせる",
+      "level": "emulated",
+      "evidence": "docs/experiments/09-floor-height.md"
+    },
+    {
+      "name": "GLBの表示と掴み",
+      "level": "emulated",
+      "evidence": "docs/experiments/04-three-live-layering.md"
+    }
+  ]
+}

@@ -28,7 +28,7 @@ AIエージェントと開発者向けの作業規則。
 
 ## 文書
 
-- ADRは `docs/adr/NNNN-<名前>.md`。状態は `Proposed / Accepted / Superseded`。`Accepted` にできるのは本人だけ。
+- ADRは `docs/adr/NNNN-<名前>.md`。状態は `Proposed / Accepted / Superseded`。`Accepted` にできるのは本人だけ。ただし2026-12-26に、おすすめの案での承認をAIに任せた。その場合は状態に「本人の委任による」と書く。
 - 作業報告は `docs/reports/`、残作業は `docs/todo.md`。別の管理台帳を増やさない。
 
 ## コマンド
@@ -37,7 +37,8 @@ AIエージェントと開発者向けの作業規則。
 |---|---|
 | 準備 | `npm ci --ignore-scripts` |
 | 整形・型・テスト・ビルド・Coreの大きさ | `npm run check` |
-| 公開してはいけないものと依存ライセンスの検査 | `npm run check:repo` |
+| 公開してはいけないもの・依存ライセンス・対応表の検査 | `npm run check:repo` |
+| 対応表（`docs/support.md`）を `adapters/*/support.json` から作り直す | `npm run support` |
 | 実ブラウザとWebXR模擬環境 | `npm run build && npm run e2e`（手元のChromiumを使うなら `CHROMIUM_PATH`） |
 | 画面で試す | `npm run dev`（箱を運ぶ）、`npm run dev:room`（部屋の模様替え）、`npm run dev:guide`（計測とグラス） |
 | Viconの橋渡し（Python 3） | `npm run test:vicon` |

@@ -29,7 +29,8 @@
     "test:vicon": "python3 -m unittest discover -s adapters/vicon",
     "e2e": "playwright test",
     "bench": "esbuild scripts/bench-events.ts --bundle --format=esm --platform=node --outfile=node_modules/.cache/bench.mjs --log-level=error && node node_modules/.cache/bench.mjs",
-    "check:repo": "node scripts/check-repo.mjs"
+    "check:repo": "node scripts/check-repo.mjs && node scripts/support.mjs --check",
+    "support": "node scripts/support.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

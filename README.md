@@ -34,6 +34,7 @@ Viconなどの外部計測と、2D表示のグラスにも、Coreとは別の小
 
 | 読みたいこと | 資料 |
 |---|---|
+| 対応表（どこまで確かめたか） | [docs/support.md](docs/support.md) |
 | 比較実験の結果 | [docs/experiments/03-comparison.md](docs/experiments/03-comparison.md) |
 | 機能を増やした時の比較 | [docs/experiments/06-room-layout.md](docs/experiments/06-room-layout.md) |
 | 設計 | [docs/design/architecture.md](docs/design/architecture.md) |

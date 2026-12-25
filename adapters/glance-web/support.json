@@ -1,0 +1,10 @@
+{
+  "platform": "2D表示のグラス（Web）",
+  "features": [
+    {
+      "name": "文とボタンの表示、決定キーでの操作",
+      "level": "emulated",
+      "evidence": "e2e/guide.spec.ts"
+    }
+  ]
+}
