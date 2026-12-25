@@ -1,5 +1,6 @@
 package io.github.naki0227.spatial.scenecore
 
+import androidx.xr.runtime.math.Quaternion
 import androidx.xr.runtime.math.Vector3
 import java.io.File
 import java.nio.ByteBuffer
@@ -57,8 +58,11 @@ class GrabTest {
         assertEquals(36, indices.capacity())
         for (first in 0 until indices.capacity() step 3) {
             val (a, b, c) = (0..2).map { vector(indices[first + it], 0) }
-            val normal = vector(indices[first], 3)
+            val at = indices[first] * BOX_FLOATS_PER_VERTEX + 3
+            val facing = Quaternion(vertices[at], vertices[at + 1], vertices[at + 2], vertices[at + 3])
+            val normal = facing * Vector3(0f, 0f, 1f)
             assertTrue("表が外を向く", (b - a).cross(c - a).dot(normal) > 0)
+            assertEquals("面に垂直", 1f, (b - a).cross(c - a).toNormalized().dot(normal), 1e-5f)
             assertTrue("法線が外を向く", a.dot(normal) > 0)
         }
     }

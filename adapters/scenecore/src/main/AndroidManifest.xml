@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- SceneCore 1.0.1は、箱の材質を実行時にwww.gstatic.comから取得する。許可がないと取得に失敗する -->
-    <uses-permission android:name="android.permission.INTERNET" />
-</manifest>
