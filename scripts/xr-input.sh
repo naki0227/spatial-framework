@@ -45,19 +45,35 @@ said() {
 }
 
 if [ "$TAG" = BoxCarry ]; then
-  START="am start -W -n io.github.naki0227.spatial.boxcarry/.MainActivity"
-  echo "== 掴んだままホームへ"
-  adb logcat -c
-  hand 25 &
-  said "state: held" 40
-  adb shell input keyevent HOME
-  said "state: idle" 15
-  shot interrupt-1-home
-  wait $!
-  adb shell "$START" | grep LaunchState
-  sleep 15
-  shot interrupt-2-back
-  log 12
+  # 調査用: 掴んだままホームへ移って戻り、また掴めるかをくり返す。掴めなければ、そのまま3回まで掴み直す
+  APP=io.github.naki0227.spatial.boxcarry
+  MISSED=0
+  for n in $(seq 10); do
+    adb shell am force-stop "$APP"
+    adb logcat -c
+    adb shell am start -W -n "$APP/.MainActivity" >/dev/null
+    said "state: idle" 60 || { echo "試行$n: 開かない"; continue; }
+    sleep 12
+    hand 12 >/dev/null &
+    said "state: held" 40 || echo "試行$n: 1回目を掴めない"
+    adb shell input keyevent HOME
+    said "BoxCarry: state: idle" 15 || true
+    wait $! || true
+    adb shell am start -W -n "$APP/.MainActivity" >/dev/null
+    sleep 15
+    for again in 1 2 3; do
+      hand >/dev/null || true
+      sleep 5
+      if adb logcat -d -s "$TAG":V | grep -q "$WANT"; then break; fi
+      echo "試行$n: 戻った後、$again回目も掴めない"
+      shot "miss-$n-$again"
+      MISSED=$((MISSED + 1))
+    done
+    echo "試行$n:"
+    log 40 | cut -c1-140
+  done
+  echo "掴めなかった回数: $MISSED"
+  exit 0
 fi
 
 echo "== 掴んで運ぶ"
