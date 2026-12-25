@@ -37,9 +37,9 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
 
 dependencies {
     implementation(project(":"))
+    implementation(project(":quickjs-host"))
     implementation("androidx.activity:activity:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime:2.10.0")
-    implementation("io.github.dokar3:quickjs-kt-android:1.1.4")
 
     testImplementation("androidx.xr.scenecore:scenecore-testing:1.0.1")
     testImplementation("junit:junit:4.13.2")

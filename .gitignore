@@ -1,6 +1,9 @@
 node_modules/
 dist/
 dist-native/
+# Gradleの生成物
+build/
+.gradle/
 test-results/
 playwright-report/
 .DS_Store
@@ -9,3 +12,5 @@ playwright-report/
 # 再配布できないSDKの成果物を誤って入れない
 *.aar
 *.xcframework/
+# 計測の記録。人の動きを含みうる
+/take*.jsonl

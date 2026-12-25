@@ -1,6 +1,6 @@
 # PoCと比較実験の計画（Phase 3の設計）
 
-状態: 段階1〜3を実施（2026-12-24）。結果は[実験03](experiments/03-comparison.md)。段階4は、仮のJSエンジンで起動できるAPKまで。比較と段階5は未着手。
+状態: 段階1〜3を実施（2026-12-24）。結果は[実験03](experiments/03-comparison.md)。段階4は、AndroidのJSエンジンの比較まで（[実験08](experiments/08-js-hosts.md)、QuickJSに決定）。段階5は、Android XRエミュレータで片手で掴んで運ぶところまで（[実験05](experiments/05-xr-emulator.md)）。
 
 ## 確かめる仮説
 

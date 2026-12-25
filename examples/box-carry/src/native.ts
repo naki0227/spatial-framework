@@ -5,7 +5,7 @@ import { boxCarry, rules } from "./box-carry.ts";
 // ネイティブのホストが用意する関数と、ホストから呼ばれる関数
 declare global {
   var hostPost: (json: string) => void;
-  var hostReport: (kind: "state" | "diagnostic", text: string) => void;
+  var hostReport: (kind: string, text: string) => void;
   var hostReceive: (json: string) => void;
   var start: (info: NativeInfo, rule: keyof typeof rules) => void;
 }

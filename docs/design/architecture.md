@@ -31,7 +31,7 @@
 ## 2. 全体像
 
 ```text
-アプリ（TypeScript・1つのコード）   examples/box-carry
+アプリ（TypeScript・1つのコード）   examples/box-carry、room-layout
   │ 宣言（物体・grabbable）と、意味のあるイベントだけ
   ▼
 Core（依存ゼロ）                    packages/core
@@ -40,6 +40,8 @@ Core（依存ゼロ）                    packages/core
   ├─ adapters/fake       各OSの性質をまねた試験用
   └─ adapters/bridge     JSON文字列の往復
         └─ adapters/scenecore   Kotlin + Jetpack SceneCore
+packages/glance          文とボタンの小さな板。ページ、WebXR、Android、2Dグラスに出す
+packages/tracking        Viconなど、外からの位置
 spec/cases               言語をまたいで共有する適合テストの事例
 ```
 

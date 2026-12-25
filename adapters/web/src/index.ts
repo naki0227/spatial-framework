@@ -8,14 +8,19 @@ import type {
   PresentationKind,
 } from "@spatial-framework/core";
 import { Color, WebGLRenderer } from "three";
+import type { XRPanel } from "./panel.ts";
 import { attachPointer } from "./pointer.ts";
 import { type Body, Scene3D } from "./scene.ts";
 import { XRGrab } from "./xr.ts";
+
+export { XRPanel } from "./panel.ts";
 
 export interface WebOptions {
   /** 描画先。ページ内の表示では、この要素の大きさに合わせる */
   readonly canvas: HTMLCanvasElement;
   readonly background?: string;
+  /** 没入中だけ見える、文とボタンの板 */
+  readonly panel?: XRPanel;
   /** ページ内の表示での視点 (m) */
   readonly eye?: { readonly from: [number, number, number]; readonly to: [number, number, number] };
 }
@@ -170,9 +175,10 @@ export class WebAdapter implements PlatformAdapter {
     const renderer = this.#getRenderer();
     renderer.xr.enabled = true;
     renderer.xr.setReferenceSpaceType("local-floor");
-    const { background } = this.#options;
+    const { background, panel } = this.#options;
+    if (panel) stage.scene.add(panel.mesh);
     if (mode === "immersive-vr" && background) stage.scene.background = new Color(background);
-    const grab = new XRGrab(stage, session, () => renderer.xr.getReferenceSpace());
+    const grab = new XRGrab(stage, session, () => renderer.xr.getReferenceSpace(), panel);
     session.addEventListener("visibilitychange", () => {
       const state = session.visibilityState;
       const mapped =

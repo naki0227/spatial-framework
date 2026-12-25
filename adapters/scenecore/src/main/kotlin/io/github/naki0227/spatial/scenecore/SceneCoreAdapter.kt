@@ -2,6 +2,7 @@ package io.github.naki0227.spatial.scenecore
 
 import android.graphics.Color
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.xr.runtime.Session
@@ -28,6 +29,7 @@ import kotlin.math.pow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -120,9 +122,8 @@ class SceneCoreAdapter(
     private suspend fun open(id: String, kind: String): String? {
         if (kind != "immersive") return "$kind is not supported"
         if (presentation != null) return "close the current presentation first"
-        // フォーカスがないと要求は黙って無視されるので、能力の変化を待って確かめる
         presentation = id
-        if (withTimeoutOrNull(FULL_SPACE_TIMEOUT_MS) { enterFullSpace() } == null) {
+        if (!reachFullSpace()) {
             presentation = null
             return "Full Space was not granted. The activity needs focus."
         }
@@ -131,6 +132,15 @@ class SceneCoreAdapter(
         session.scene.addSpatialCapabilitiesChangedListener(capabilities)
         refresh()
         return null
+    }
+
+    /** 前面にいない間の要求は黙って無視されるので、前面にいる間だけ求めて、時間を数える。 */
+    private suspend fun reachFullSpace(): Boolean {
+        while (true) {
+            owner.lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+            if (waitFor(FULL_SPACE_TIMEOUT_MS, ::granted) { enterFullSpace() }) return true
+            if (owner.lifecycle.currentState == Lifecycle.State.RESUMED) return false
+        }
     }
 
     private suspend fun enterFullSpace() = suspendCancellableCoroutine { waiting ->
@@ -434,7 +444,7 @@ class SceneCoreAdapter(
     private fun send(message: JSONObject) = post(message.toString())
 
     companion object {
-        private const val FULL_SPACE_TIMEOUT_MS = 5_000L
+        private const val FULL_SPACE_TIMEOUT_MS = 10_000L
 
         /** 視線とピンチの片手と両手が切り替わるのを待つ時間。実機では未確認。 */
         private const val HANDOVER_MS = 200L
@@ -463,3 +473,13 @@ private fun linear(hex: String): Vector4 {
     }
     return Vector4(channel(Color.red(color)), channel(Color.green(color)), channel(Color.blue(color)), 1f)
 }
+
+/**
+ * 通知を待ち、時間が切れたら今の状態で決める。
+ * main threadが混んでいると、変化の通知より先に時間切れが処理されることがある。
+ */
+internal suspend fun waitFor(
+    timeoutMs: Long,
+    ready: () -> Boolean,
+    notified: suspend () -> Unit,
+): Boolean = withTimeoutOrNull(timeoutMs) { notified() } != null || ready()

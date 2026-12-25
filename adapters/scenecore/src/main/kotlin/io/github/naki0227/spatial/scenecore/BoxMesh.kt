@@ -10,13 +10,17 @@ import androidx.xr.scenecore.VertexLayout
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-internal const val BOX_FLOATS_PER_VERTEX = 6
+/** 位置3・法線3・頂点の色1（4バイト） */
+internal const val BOX_FLOATS_PER_VERTEX = 7
 private const val FACES = 6
+private const val WHITE = -1
 
 private val layout =
     VertexLayout.Builder()
         .addAttribute(VertexAttribute.POSITION, VertexAttributeType.FLOAT3)
         .addAttribute(VertexAttribute.NORMAL, VertexAttributeType.FLOAT3)
+        // 省くと材質の色に0が掛かり、真っ黒になる（エミュレータで確認）
+        .addAttribute(VertexAttribute.COLOR, VertexAttributeType.UBYTE4_NORM)
         .build()
 
 internal fun boxMesh(session: Session, size: Vector3): CustomMesh =
@@ -26,7 +30,7 @@ internal fun boxMesh(session: Session, size: Vector3): CustomMesh =
         .setTopology(MeshSubsetTopology.TRIANGLES)
         .build()
 
-/** 面ごとに4頂点。位置と法線を交互に並べる。 */
+/** 面ごとに4頂点。位置・法線・白を並べる。 */
 internal fun boxVertices(size: Vector3): ByteBuffer {
     val half = floatArrayOf(size.x / 2, size.y / 2, size.z / 2)
     val out = direct(FACES * 4 * BOX_FLOATS_PER_VERTEX * Float.SIZE_BYTES)
@@ -41,6 +45,7 @@ internal fun boxVertices(size: Vector3): ByteBuffer {
             corner[v] = dv * half[v]
             corner.forEach(out::putFloat)
             for (i in 0..2) out.putFloat(if (i == axis) sign.toFloat() else 0f)
+            out.putInt(WHITE)
         }
     }
     return out.rewound()

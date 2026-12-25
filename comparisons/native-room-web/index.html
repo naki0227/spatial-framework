@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>部屋の模様替え (three.js)</title>
+    <style>
+      body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1d2733; background: #eef1f4; }
+      #view { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+      #panel { position: fixed; inset: 16px auto auto 16px; display: grid; gap: 8px; max-width: 20rem; }
+      #panel h1 { margin: 0; font-size: 1.25rem; }
+      #panel p { margin: 0; min-height: 1.5em; }
+      button { font: inherit; padding: 6px 10px; justify-self: start; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" aria-label="部屋の模型。家具をドラッグして並べる"></canvas>
+    <div id="panel">
+      <h1>部屋の模様替え</h1>
+      <div id="catalog"></div>
+      <div>
+        <button type="button" id="turn" disabled>回す</button>
+        <button type="button" id="remove" disabled>片づける</button>
+      </div>
+      <div>
+        <button type="button" id="undo" disabled>元に戻す</button>
+        <button type="button" id="redo" disabled>やり直す</button>
+      </div>
+      <p id="message" role="status"></p>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

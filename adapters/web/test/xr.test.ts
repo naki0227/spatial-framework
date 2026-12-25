@@ -1,4 +1,5 @@
 import type { GrabSpec, HostEvent, Pose, Vec3 } from "@spatial-framework/core";
+import { Mesh, PlaneGeometry } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { toMatrix } from "../src/grip.ts";
 import { Scene3D } from "../src/scene.ts";
@@ -10,6 +11,7 @@ const at = (...p: Vec3): Pose => ({ p, q: [0, 0, 0, 1] });
 class Source {
   readonly targetRaySpace = { of: this, kind: "ray" };
   readonly gripSpace: object | undefined;
+  readonly targetRayMode = "tracked-pointer";
   ray: Pose | undefined;
   grip: Pose | undefined;
   constructor(hasGrip: boolean, pose: Pose) {
@@ -136,5 +138,56 @@ describe("XRGrab", () => {
     tick();
     up(hand);
     expect(types()).toEqual(["grab.began"]);
+  });
+});
+
+describe("板のボタン", () => {
+  // 板は幅1m・高さ1mで、左半分がundo、右半分がredo
+  function withPanel() {
+    start();
+    const pressed: string[] = [];
+    const hovered: string[] = [];
+    const mesh = new Mesh(new PlaneGeometry(1, 1));
+    mesh.position.set(0, 3, -1);
+    stage.scene.add(mesh);
+    grab = new XRGrab(stage, session as unknown as XRSession, () => ({}) as XRReferenceSpace, {
+      mesh,
+      at: (uv) => (uv.x < 0.5 ? "undo" : "redo"),
+      press: (id) => pressed.push(id),
+      hover: (ids) => hovered.push(ids.join()),
+    });
+    return { pressed, hovered };
+  }
+
+  it("狙って押して離すと、1回だけ届く。物は掴まない", () => {
+    const { pressed, hovered } = withPanel();
+    const hand = new Source(true, at(-0.2, 3, 0));
+    down(hand);
+    tick();
+    up(hand);
+    expect([pressed, hovered, events]).toEqual([["undo"], ["undo"], []]);
+  });
+
+  it("別のボタンの上や、中断で離した時は、押したことにならない", () => {
+    const { pressed } = withPanel();
+    const hand = new Source(true, at(-0.2, 3, 0));
+    down(hand);
+    hand.ray = at(0.2, 3, 0);
+    up(hand);
+    hand.ray = at(-0.2, 3, 0);
+    session.fire("selectstart", hand);
+    up(hand, false);
+    expect(pressed).toEqual([]);
+  });
+
+  it("板の手前に物があれば、物を掴む", () => {
+    const { pressed } = withPanel();
+    const hand = new Source(true, at(-0.2, 3, 0));
+    const box = stage.bodies.get("box");
+    if (box) stage.place(box, at(-0.2, 3, -0.5), 1);
+    down(hand);
+    up(hand);
+    expect(pressed).toEqual([]);
+    expect(types()).toEqual(["grab.began", "grab.finished"]);
   });
 });

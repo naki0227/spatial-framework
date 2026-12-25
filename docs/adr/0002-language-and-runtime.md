@@ -1,6 +1,6 @@
 # 0002 言語と実行方式
 
-- 状態: **Accepted**（2026-12-24、本人の回答による）。項目3のホストだけは未決
+- 状態: **Accepted**（2026-12-24、本人の回答による）。項目3のホストは、AndroidをQuickJSに決定（2026-12-25、本人が承認）。visionOSは未決
 - 日付: 2026-12-24
 
 ## 条件
@@ -23,14 +23,18 @@
 ## 決定
 1. アプリとCoreはTypeScript。Coreは依存ゼロで、エンジンにもReact Nativeにも依存しない。
 2. アダプターは各OSの言語（Swift / Kotlin / TypeScript）。
-3. **ネイティブでJSを動かすホストは、PoCの段階4で測ってから決める。** 既定候補はReact Nativeのモジュール（TurboModule / Fabric）、対抗はHermesの自前埋込。
+3. **ネイティブでJSを動かすホストは、AndroidではQuickJSにする**（理由は下の2026-12-25の追記）。visionOSは、測ってから決める。測る前の既定候補はReact Nativeのモジュール（TurboModule / Fabric）、対抗はHermesの自前埋込。
 
 調査07はHermes自前埋込を推していたが採らない。RNのvisionOS版が止まっているという却下理由は誤りで、別のforkが0.88系で続いている（09 §1.1）。Hermes本家は単体埋込みを案内しJSIを安定APIとしているため（08 項目10c）、自前埋込は技術的に可能である。ただしイベントループやデバッグなど差別化にならない部分の保守を背負う。
 
 ## 試作で分かったこと（2026-12-24）
 CoreとKotlinのアダプターは、JSON文字列の往復だけでつながった（`adapters/bridge`）。CoreもアプリもJSエンジンを知らないので、ホストの選択を後に延ばしても作り直しは起きない。試験ではQuickJSを使った。JVM上の試験用で、製品のホストとして選んだものではない。
 
-2026-12-25: 起動できるAndroidアプリでも、同じ版のQuickJSを使った（arm64で0.99 MB、Kotlinのつなぎは34行）。早く動かすための仮の選択で、**項目3の決定ではない**。React NativeとHermesとの比較、実機での速度は未測定。Android用のネイティブライブラリはテストを動かすJVMで読み込めないため、テストではJVM用に差し替えており、**Android用のQuickJSそのものは動かしていない**。
+2026-12-25: 起動できるAndroidアプリでも、同じ版のQuickJSを使った（arm64で0.99 MB、Kotlinのつなぎは34行）。早く動かすための仮の選択で、**項目3の決定ではない**。React NativeとHermesとの比較、実機での速度は未測定。Android用のネイティブライブラリはテストを動かすJVMで読み込めないため、テストではJVM用に差し替えており、Android用のQuickJSはテストでは動かしていない。
+
+2026-12-25追記: Android用のQuickJSも、x86_64のエミュレータでは動いた（[実験05](../experiments/05-xr-emulator.md)）。arm64の実機は未確認。
+
+2026-12-25追記（**決定、本人が承認**）: 項目3のAndroid側は、QuickJSにする。React Nativeは圧縮後で5.6 MB以上増え、画面の部品は使わない。Hermes単体はC++のつなぎを自作する必要がある。公式の `javascriptengine` は、試した環境に必要な機能がなかった（[実験08](../experiments/08-js-hosts.md)）。visionOS側は未決のまま。
 
 ## 欠点とリスク
 - RNのvisionOS版は、競合でもあるViroの開発元1社のforkに依存し、実績は約3か月半。

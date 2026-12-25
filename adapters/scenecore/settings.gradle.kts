@@ -17,6 +17,14 @@ dependencyResolutionManagement {
 }
 rootProject.name = "adapter-scenecore"
 
+// アプリのJSを動かす部品と、文とボタンの板
+for (part in listOf("quickjs-host", "glance-android")) {
+    include(":$part")
+    project(":$part").projectDir = file("../$part")
+}
+
 // アダプターを使って起動できるアプリ。APKはnpm run build:nativeの後に作る
-include(":box-carry")
-project(":box-carry").projectDir = file("../../examples/box-carry/android")
+for (app in listOf("box-carry", "room-layout")) {
+    include(":$app")
+    project(":$app").projectDir = file("../../examples/$app/android")
+}
