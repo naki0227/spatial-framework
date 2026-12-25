@@ -18,6 +18,8 @@ class GlancePanel(context: Context, private val onAction: (id: String) -> Unit) 
     init {
         orientation = VERTICAL
         setBackgroundColor(Color.WHITE)
+        val edge = (PADDING_DP * resources.displayMetrics.density).toInt()
+        setPadding(edge, edge, edge, edge)
         addView(title)
         addView(detail)
     }
@@ -60,10 +62,12 @@ class GlancePanel(context: Context, private val onAction: (id: String) -> Unit) 
     private fun button(id: String) =
         Button(context).apply {
             tag = id
+            textSize = 24f // 既定の大きさでは、離れたパネルで読めない
             setOnClickListener { onAction(id) }
         }
 
     private companion object {
         const val COLUMNS = 4
+        const val PADDING_DP = 24
     }
 }
