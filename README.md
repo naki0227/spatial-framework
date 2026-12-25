@@ -28,7 +28,7 @@ Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGE
 
 ## 日本語
 
-空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptの箱アプリが、Webページ・WebXR・Android XR（SceneCore）で動きます。ただし**実機で確かめたことはありません**。Android XRのエミュレータでは、片手で箱を掴んで運べることまで確かめました（[実験05](docs/experiments/05-xr-emulator.md)）。両手や、途中で中断した時の動きはまだです。
+空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptの箱アプリが、Webページ・WebXR・Android XR（SceneCore）で動きます。ただし**実機で確かめたことはありません**。Android XRのエミュレータでは、片手で箱を掴んで運べること、途中でホームへ行くと元の場所へ戻ることを確かめました（[実験05](docs/experiments/05-xr-emulator.md)）。両手はまだです。
 
 Viconなどの外部計測と、2D表示のグラスにも、Coreとは別の小さな口を用意しました（[ADR 0009](docs/adr/0009-tracking-and-glance.md)）。こちらも合成データで動かしただけです。
 
