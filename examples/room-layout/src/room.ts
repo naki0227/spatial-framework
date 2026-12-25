@@ -1,4 +1,4 @@
-import type { Color, Entity, Pose, Presentation } from "@spatial-framework/core";
+import type { Color, Entity, Pose, Presentation, Quat } from "@spatial-framework/core";
 
 /** 部屋の模型。1マスは5 cmで、位置はマスの番号で持つ（重なりを誤差なく判定するため）。 */
 const CELL = 0.05;
@@ -9,11 +9,14 @@ const LEFT = -0.5;
 const BACK = -0.9;
 
 export const catalog = {
-  sofa: { cols: 6, rows: 3, height: 0.1, color: "#c8553d" },
-  table: { cols: 4, rows: 4, height: 0.08, color: "#b08968" },
-  shelf: { cols: 5, rows: 2, height: 0.24, color: "#588b8b" },
-  lamp: { cols: 2, rows: 2, height: 0.2, color: "#f2c14e" },
-} satisfies Record<string, { cols: number; rows: number; height: number; color: Color }>;
+  sofa: { label: "ソファ", cols: 6, rows: 3, height: 0.1, color: "#c8553d" },
+  table: { label: "テーブル", cols: 4, rows: 4, height: 0.08, color: "#b08968" },
+  shelf: { label: "棚", cols: 5, rows: 2, height: 0.24, color: "#588b8b" },
+  lamp: { label: "ランプ", cols: 2, rows: 2, height: 0.2, color: "#f2c14e" },
+} satisfies Record<
+  string,
+  { label: string; cols: number; rows: number; height: number; color: Color }
+>;
 
 export interface Item {
   readonly id: number;
@@ -21,38 +24,67 @@ export interface Item {
   /** 左奥のマス */
   readonly col: number;
   readonly row: number;
+  readonly turned: boolean;
 }
 
 const INITIAL: readonly Item[] = [
-  { id: 0, kind: "sofa", col: 1, row: 8 },
-  { id: 1, kind: "table", col: 9, row: 4 },
-  { id: 2, kind: "shelf", col: 1, row: 0 },
-  { id: 3, kind: "lamp", col: 17, row: 0 },
+  { id: 0, kind: "sofa", col: 1, row: 8, turned: false },
+  { id: 1, kind: "table", col: 9, row: 4, turned: false },
+  { id: 2, kind: "shelf", col: 1, row: 0, turned: false },
+  { id: 3, kind: "lamp", col: 17, row: 0, turned: false },
 ];
 
-const poseOf = ({ kind, col, row }: Item): Pose => {
-  const { cols, rows, height } = catalog[kind];
-  const x = LEFT + (col + cols / 2) * CELL;
-  const z = BACK + (row + rows / 2) * CELL;
-  return { p: [x, FLOOR + height / 2, z], q: [0, 0, 0, 1] };
+const footprint = ({ kind, turned }: Item) => {
+  const { cols, rows } = catalog[kind];
+  return turned ? { cols: rows, rows: cols } : { cols, rows };
 };
 
-/** 置かれた位置に一番近い、部屋の中のマスへ移す。 */
+const poseOf = (item: Item): Pose => {
+  const { cols, rows } = footprint(item);
+  const x = LEFT + (item.col + cols / 2) * CELL;
+  const z = BACK + (item.row + rows / 2) * CELL;
+  const q: Quat = item.turned ? [0, Math.SQRT1_2, 0, Math.SQRT1_2] : [0, 0, 0, 1];
+  return { p: [x, FLOOR + catalog[item.kind].height / 2, z], q };
+};
+
+/** はみ出した分だけ、部屋の中へ戻す。 */
+function inside(item: Item): Item {
+  const { cols, rows } = footprint(item);
+  const clamp = (at: number, limit: number): number => Math.min(Math.max(at, 0), limit);
+  return { ...item, col: clamp(item.col, COLS - cols), row: clamp(item.row, ROWS - rows) };
+}
+
+/** 置かれた位置に一番近いマスへ移す。 */
 function snap(item: Item, { p }: Pose): Item {
-  const { cols, rows } = catalog[item.kind];
-  const nearest = (at: number, size: number, limit: number): number =>
-    Math.min(Math.max(Math.round(at / CELL - size / 2), 0), limit - size);
-  return { ...item, col: nearest(p[0] - LEFT, cols, COLS), row: nearest(p[2] - BACK, rows, ROWS) };
+  const { cols, rows } = footprint(item);
+  const col = Math.round((p[0] - LEFT) / CELL - cols / 2);
+  return inside({ ...item, col, row: Math.round((p[2] - BACK) / CELL - rows / 2) });
 }
 
 const overlap = (a: Item, b: Item): boolean =>
-  a.col < b.col + catalog[b.kind].cols &&
-  b.col < a.col + catalog[a.kind].cols &&
-  a.row < b.row + catalog[b.kind].rows &&
-  b.row < a.row + catalog[a.kind].rows;
+  a.col < b.col + footprint(b).cols &&
+  b.col < a.col + footprint(a).cols &&
+  a.row < b.row + footprint(b).rows &&
+  b.row < a.row + footprint(a).rows;
+
+const fits = (items: readonly Item[], item: Item): boolean =>
+  !items.some((other) => other.id !== item.id && overlap(other, item));
+
+/** 奥から順に、空いている場所を探す。 */
+function findSpace(items: readonly Item[], id: number, kind: Item["kind"]): Item | undefined {
+  const { cols, rows } = catalog[kind];
+  for (let row = 0; row <= ROWS - rows; row++) {
+    for (let col = 0; col <= COLS - cols; col++) {
+      const item = { id, kind, col, row, turned: false };
+      if (fits(items, item)) return item;
+    }
+  }
+  return undefined;
+}
 
 export interface RoomState {
   readonly items: readonly Item[];
+  readonly selected: Item | undefined;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   readonly message: string;
@@ -62,6 +94,9 @@ export interface RoomState {
 export class Room {
   #history: (readonly Item[])[] = [INITIAL];
   #at = 0;
+  /** 最後に掴むか足した家具 */
+  #selected = -1;
+  #nextId = INITIAL.length;
   readonly #space: Presentation;
   readonly #entities = new Map<number, Entity>();
   readonly #onChange: (state: RoomState) => void;
@@ -73,8 +108,7 @@ export class Room {
       { kind: "box", size: [COLS * CELL, 0.02, ROWS * CELL], color: "#d9d2c5" },
       { p: [0, FLOOR - 0.01, BACK + (ROWS * CELL) / 2], q: [0, 0, 0, 1] },
     );
-    for (const item of this.#items) this.#show(item);
-    this.#tell("");
+    this.#sync("");
   }
 
   get #items(): readonly Item[] {
@@ -89,16 +123,68 @@ export class Room {
     this.#go(this.#at + 1);
   }
 
+  add(kind: Item["kind"]): void {
+    if (this.#busy) return;
+    const item = findSpace(this.#items, this.#nextId, kind);
+    if (!item) {
+      this.#tell("置く場所がありません");
+      return;
+    }
+    this.#nextId++;
+    this.#selected = item.id;
+    this.#commit([...this.#items, item]);
+  }
+
+  remove(): void {
+    const target = this.#target;
+    if (target && !this.#busy) this.#commit(this.#items.filter((item) => item !== target));
+  }
+
+  turn(): void {
+    const target = this.#target;
+    if (!target || this.#busy) return;
+    // 角を動かさない。中心で回すと、丸めのために少しずつずれていく
+    const turned = inside({ ...target, turned: !target.turned });
+    if (fits(this.#items, turned)) {
+      this.#commit(this.#items.map((item) => (item === target ? turned : item)));
+    } else {
+      this.#tell("ここでは回せません");
+    }
+  }
+
+  get #target(): Item | undefined {
+    return this.#items.find(({ id }) => id === this.#selected);
+  }
+
+  /** 掴んでいる間は、アダプターが物を動かしている */
+  get #busy(): boolean {
+    return [...this.#entities.values()].some(({ held }) => held);
+  }
+
   #go(to: number): void {
-    // 掴んでいる間は、アダプターが物を動かしている
-    if (!this.#history[to] || [...this.#entities.values()].some(({ held }) => held)) return;
+    if (!this.#history[to] || this.#busy) return;
     this.#at = to;
-    for (const item of this.#items) this.#entities.get(item.id)?.place(poseOf(item));
-    this.#tell("");
+    this.#sync("");
   }
 
   #commit(items: readonly Item[]): void {
     this.#history = [...this.#history.slice(0, ++this.#at), items];
+    this.#sync("");
+  }
+
+  /** 表示を今の配置に合わせる。 */
+  #sync(message: string): void {
+    for (const [id, entity] of this.#entities) {
+      if (this.#items.some((item) => item.id === id)) continue;
+      entity.destroy();
+      this.#entities.delete(id);
+    }
+    for (const item of this.#items) {
+      const entity = this.#entities.get(item.id);
+      if (entity) entity.place(poseOf(item));
+      else this.#show(item);
+    }
+    this.#tell(message);
   }
 
   #show(item: Item): void {
@@ -107,7 +193,12 @@ export class Room {
     const entity = this.#space.add({ kind: "box", size, color }, poseOf(item));
     entity.grabbable(
       { rotate: false, constrain: { shape: "plane", direction: [0, 1, 0] } },
-      { onEnd: (_, reason) => this.#dropped(item.id, reason === "cancelled" || reason === "lost") },
+      {
+        onStart: () => {
+          this.#selected = item.id;
+        },
+        onEnd: (_, reason) => this.#dropped(item.id, reason === "cancelled" || reason === "lost"),
+      },
     );
     this.#entities.set(item.id, entity);
   }
@@ -117,20 +208,21 @@ export class Room {
     const before = this.#items.find((item) => item.id === id);
     if (!entity?.alive || !before) return;
     const after = interrupted ? before : snap(before, entity.pose);
-    const free = !this.#items.some((item) => item.id !== id && overlap(item, after));
+    const free = fits(this.#items, after);
     if (free && (after.col !== before.col || after.row !== before.row)) {
       this.#commit(this.#items.map((item) => (item.id === id ? after : item)));
+    } else {
+      this.#sync(free ? "" : "そこには置けません");
     }
-    entity.place(poseOf(free ? after : before));
-    this.#tell(free ? "" : "そこには置けません");
   }
 
   #tell(message: string): void {
     this.#onChange({
       items: this.#items,
+      selected: this.#target,
       canUndo: this.#at > 0,
       canRedo: this.#at < this.#history.length - 1,
-      message,
+      message: message || (this.#target ? `選択中: ${catalog[this.#target.kind].label}` : ""),
     });
   }
 }

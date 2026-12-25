@@ -18,12 +18,26 @@ import {
 } from "three";
 import { DragControls } from "three/addons/controls/DragControls.js";
 import { XRButton } from "three/addons/webxr/XRButton.js";
-import { catalog, FLOOR, fits, INITIAL, type Item, positionOf, ROOM, sizeOf, snap } from "./layout";
+import {
+  catalog,
+  FLOOR,
+  findSpace,
+  fits,
+  INITIAL,
+  type Item,
+  positionOf,
+  ROOM,
+  sizeOf,
+  snap,
+  turn,
+} from "./layout";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const message = document.querySelector<HTMLElement>("#message")!;
 const undo = document.querySelector<HTMLButtonElement>("#undo")!;
 const redo = document.querySelector<HTMLButtonElement>("#redo")!;
+const turnButton = document.querySelector<HTMLButtonElement>("#turn")!;
+const removeButton = document.querySelector<HTMLButtonElement>("#remove")!;
 
 const renderer = new WebGLRenderer({ canvas, antialias: true });
 const camera = new PerspectiveCamera(50, 1, 0.01, 100);
@@ -45,6 +59,9 @@ addBox([ROOM[0], 0.02, ROOM[1]], "#d9d2c5", [0, FLOOR - 0.01, -0.6]);
 let history = [INITIAL];
 let at = 0;
 const current = () => history[at];
+let nextId = INITIAL.length;
+let selected = -1; // 最後に掴むか足した家具
+const target = () => current().find(({ id }) => id === selected);
 const meshes = new Map<number, Mesh>();
 const furniture: Mesh[] = [];
 let held: Mesh | undefined;
@@ -56,26 +73,75 @@ function show(item: Item) {
   furniture.push(mesh);
 }
 
+function hide(id: number, mesh: Mesh) {
+  scene.remove(mesh);
+  mesh.geometry.dispose();
+  (mesh.material as MeshStandardMaterial).dispose();
+  meshes.delete(id);
+  furniture.splice(furniture.indexOf(mesh), 1);
+}
+
+/** 表示を今の配置に合わせる。 */
+function sync() {
+  for (const [id, mesh] of meshes) if (!current().some((item) => item.id === id)) hide(id, mesh);
+  for (const item of current()) {
+    if (!meshes.has(item.id)) show(item);
+    const mesh = meshes.get(item.id)!;
+    mesh.position.set(...positionOf(item));
+    mesh.rotation.y = item.turned ? Math.PI / 2 : 0;
+  }
+}
+
 function tell(text: string) {
-  message.textContent = text;
+  const item = target();
+  message.textContent = text || (item ? `選択中: ${catalog[item.kind].label}` : "");
   document.body.dataset.layout = JSON.stringify(current());
   undo.disabled = at === 0;
   redo.disabled = at === history.length - 1;
+  turnButton.disabled = removeButton.disabled = !item;
 }
 
 function commit(items: readonly Item[]) {
   history = [...history.slice(0, ++at), items];
+  sync();
+  tell("");
 }
 
 function go(to: number) {
   // 掴んでいる物の位置を、横から変えない
   if (!history[to] || held) return;
   at = to;
-  for (const item of current()) meshes.get(item.id)!.position.set(...positionOf(item));
+  sync();
   tell("");
 }
 undo.onclick = () => go(at - 1);
 redo.onclick = () => go(at + 1);
+
+for (const [name, { label }] of Object.entries(catalog)) {
+  const add = document.createElement("button");
+  add.type = "button";
+  add.textContent = `${label}を足す`;
+  add.onclick = () => {
+    if (held) return;
+    const item = findSpace(current(), nextId, name as Item["kind"]);
+    if (!item) return tell("置く場所がありません");
+    nextId++;
+    selected = item.id;
+    commit([...current(), item]);
+  };
+  document.querySelector("#catalog")!.append(add);
+}
+removeButton.onclick = () => {
+  const item = target();
+  if (item && !held) commit(current().filter((other) => other !== item));
+};
+turnButton.onclick = () => {
+  const item = target();
+  if (!item || held) return;
+  const turned = turn(item);
+  if (!fits(current(), turned)) return tell("ここでは回せません");
+  commit(current().map((other) => (other === item ? turned : other)));
+};
 
 function letGo(completed: boolean) {
   if (!held) return;
@@ -87,8 +153,9 @@ function letGo(completed: boolean) {
   const free = fits(current(), after);
   if (free && (after.col !== before.col || after.row !== before.row)) {
     commit(current().map((item) => (item.id === after.id ? after : item)));
+    return;
   }
-  mesh.position.set(...positionOf(free ? after : before));
+  sync();
   tell(free ? "" : "そこには置けません");
 }
 
@@ -101,6 +168,7 @@ const pointer = new Vector3();
 const dragOffset = new Vector3();
 drag.addEventListener("dragstart", ({ object }) => {
   held = object as Mesh;
+  selected = object.userData.item;
   pointer.copy(drag.raycaster.intersectObject(object)[0].point);
   floor.constant = -pointer.y;
   dragOffset.subVectors(object.position, pointer);
@@ -139,6 +207,7 @@ for (const controller of [renderer.xr.getController(0), renderer.xr.getControlle
     const mesh = held ? undefined : reached(controller);
     if (!mesh) return;
     held = mesh;
+    selected = mesh.userData.item;
     holder = controller;
     controller.worldToLocal(holdPoint.copy(mesh.position));
   });
@@ -176,7 +245,7 @@ function resetView() {
 }
 addEventListener("resize", resetView);
 
-for (const item of current()) show(item);
+sync();
 tell("");
 resetView();
 renderer.setAnimationLoop(() => {

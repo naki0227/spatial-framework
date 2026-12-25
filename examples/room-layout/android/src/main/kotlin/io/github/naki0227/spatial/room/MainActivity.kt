@@ -34,6 +34,15 @@ class MainActivity : ComponentActivity() {
     internal lateinit var redo: Button
         private set
 
+    internal lateinit var turn: Button
+        private set
+
+    internal lateinit var remove: Button
+        private set
+
+    internal lateinit var catalog: LinearLayout
+        private set
+
     private lateinit var message: TextView
     private lateinit var host: ScriptHost
 
@@ -45,12 +54,15 @@ class MainActivity : ComponentActivity() {
         val buttons = LinearLayout(this)
         undo = button("元に戻す") { host.run("command('undo')") }
         redo = button("やり直す") { host.run("command('redo')") }
-        buttons.addView(undo)
-        buttons.addView(redo)
+        turn = button("回す") { host.run("command('turn')") }
+        remove = button("片づける") { host.run("command('remove')") }
+        for (button in listOf(turn, remove, undo, redo)) buttons.addView(button)
+        catalog = LinearLayout(this)
         val panel = LinearLayout(this)
         panel.orientation = LinearLayout.VERTICAL
         panel.setBackgroundColor(Color.WHITE)
         panel.addView(message)
+        panel.addView(catalog)
         panel.addView(buttons)
         setContentView(panel)
         lifecycleScope.launch {
@@ -71,8 +83,8 @@ class MainActivity : ComponentActivity() {
         val origin = inFront(session, CONTENT)
         val scene = session.scene
         scene.keyEntity = null // OSがパネルを物の位置へ動かさないようにする
-        scene.mainPanelEntity.size = FloatSize2d(0.6f, 0.2f)
-        scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.4f, -0.9f))))
+        scene.mainPanelEntity.size = FloatSize2d(0.8f, 0.3f)
+        scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.45f, -0.9f))))
         host = ScriptHost(lifecycleScope, onPost = { adapter.receive(it) }, onReport = ::show)
         adapter = SceneCoreAdapter(session, this, origin, host::receive)
         host.run(assets.open("app.js").bufferedReader().use { it.readText() })
@@ -81,8 +93,18 @@ class MainActivity : ComponentActivity() {
 
     private fun show(kind: String, text: String) {
         Log.i("RoomLayout", "$kind: $text")
-        if (kind == "state") {
+        if (kind == "catalog") {
+            val kinds = JSONObject(text)
+            for (name in kinds.keys()) {
+                val label = "${kinds.getJSONObject(name).getString("label")}を足す"
+                val add = button(label) { host.run("command('add', '$name')") }
+                add.isEnabled = true
+                catalog.addView(add)
+            }
+        } else if (kind == "state") {
             state = JSONObject(text)
+            turn.isEnabled = state.has("selected")
+            remove.isEnabled = state.has("selected")
             message.text = state.getString("message")
             undo.isEnabled = state.getBoolean("canUndo")
             redo.isEnabled = state.getBoolean("canRedo")

@@ -1,5 +1,7 @@
 package compare.room
 
+import androidx.xr.runtime.math.Pose
+import androidx.xr.runtime.math.Quaternion
 import androidx.xr.runtime.math.Vector3
 import kotlin.math.roundToInt
 
@@ -11,35 +13,51 @@ internal const val FLOOR = 0.8f
 private const val LEFT = -0.5f
 private const val BACK = -0.9f
 
-enum class Kind(val cols: Int, val rows: Int, val height: Float) {
-    SOFA(6, 3, 0.1f),
-    TABLE(4, 4, 0.08f),
-    SHELF(5, 2, 0.24f),
-    LAMP(2, 2, 0.2f);
+enum class Kind(val label: String, val cols: Int, val rows: Int, val height: Float) {
+    SOFA("ソファ", 6, 3, 0.1f),
+    TABLE("テーブル", 4, 4, 0.08f),
+    SHELF("棚", 5, 2, 0.24f),
+    LAMP("ランプ", 2, 2, 0.2f);
 
     val file = "${name.lowercase()}.glb"
 }
 
-data class Item(val id: Int, val kind: Kind, val col: Int, val row: Int) {
+data class Item(val id: Int, val kind: Kind, val col: Int, val row: Int, val turned: Boolean = false) {
+    private val cols
+        get() = if (turned) kind.rows else kind.cols
+
+    private val rows
+        get() = if (turned) kind.cols else kind.rows
+
     val position
         get() =
             Vector3(
-                LEFT + (col + kind.cols / 2f) * CELL,
+                LEFT + (col + cols / 2f) * CELL,
                 FLOOR + kind.height / 2,
-                BACK + (row + kind.rows / 2f) * CELL,
+                BACK + (row + rows / 2f) * CELL,
             )
 
-    fun snap(to: Vector3) =
-        copy(col = nearest(to.x - LEFT, kind.cols, COLS), row = nearest(to.z - BACK, kind.rows, ROWS))
+    val pose
+        get() = Pose(position, Quaternion.fromEulerAngles(0f, if (turned) 90f else 0f, 0f))
 
-    private fun nearest(at: Float, size: Int, limit: Int) =
-        (at / CELL - size / 2f).roundToInt().coerceIn(0, limit - size)
+    fun snap(to: Vector3) =
+        copy(
+                col = ((to.x - LEFT) / CELL - cols / 2f).roundToInt(),
+                row = ((to.z - BACK) / CELL - rows / 2f).roundToInt(),
+            )
+            .inside()
+
+    // 角を動かさない。中心で回すと、丸めのために少しずつずれていく
+    fun turn() = copy(turned = !turned).inside()
+
+    /** はみ出した分だけ、部屋の中へ戻す。 */
+    private fun inside() = copy(col = col.coerceIn(0, COLS - cols), row = row.coerceIn(0, ROWS - rows))
 
     fun overlaps(other: Item) =
-        col < other.col + other.kind.cols &&
-            other.col < col + kind.cols &&
-            row < other.row + other.kind.rows &&
-            other.row < row + kind.rows
+        col < other.col + other.cols &&
+            other.col < col + cols &&
+            row < other.row + other.rows &&
+            other.row < row + rows
 }
 
 val INITIAL =
@@ -51,3 +69,12 @@ val INITIAL =
     )
 
 fun List<Item>.fits(item: Item) = none { it.id != item.id && it.overlaps(item) }
+
+/** 奥から順に、空いている場所を探す。 */
+fun List<Item>.findSpace(id: Int, kind: Kind): Item? {
+    for (row in 0..ROWS - kind.rows) for (col in 0..COLS - kind.cols) {
+        val item = Item(id, kind, col, row)
+        if (fits(item)) return item
+    }
+    return null
+}

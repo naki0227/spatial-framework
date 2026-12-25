@@ -20,6 +20,7 @@ suspend fun loadModel(session: Session, file: String, position: Vector3, root: E
 class Furniture(
     private val session: Session,
     internal val model: GltfModelEntity,
+    private val onStart: () -> Unit,
     private val onEnd: (completed: Boolean) -> Unit,
 ) {
     var held = false
@@ -27,9 +28,10 @@ class Furniture(
 
     private var movable: MovableComponent? = null
 
-    var position: Vector3
+    val position
         get() = model.getPose().translation
-        set(value) = model.setPose(Pose(value))
+
+    fun place(item: Item) = model.setPose(item.pose)
 
     init {
         attachMovable()
@@ -60,6 +62,7 @@ class Furniture(
                     initialParent: Entity,
                 ) {
                     held = true
+                    onStart()
                 }
 
                 override fun onMoveUpdate(
@@ -71,7 +74,7 @@ class Furniture(
                     // 取り消した後に、残りの更新が届くことがある
                     if (!held) return
                     val to = currentPose.translation
-                    position = Vector3(to.x, position.y, to.z)
+                    model.setPose(Pose(Vector3(to.x, position.y, to.z), model.getPose().rotation))
                 }
 
                 override fun onMoveEnd(

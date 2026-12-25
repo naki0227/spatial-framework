@@ -77,6 +77,33 @@ class RoomActivityTest {
     }
 
     @Test
+    fun `足して回して片づけ、すべて元に戻せる`() {
+        activity.catalog.getChildAt(3).performClick()
+        idle()
+        assertEquals(6 to 0, cell(4))
+        assertEquals(5, activity.furniture.size)
+        activity.turn.performClick()
+        assertEquals(true, activity.items.last().turned)
+        activity.remove.performClick()
+        assertEquals(4, activity.furniture.size)
+        repeat(3) { activity.undo.performClick() }
+        idle()
+        assertEquals(INITIAL, activity.items)
+        assertEquals(4, activity.furniture.size)
+    }
+
+    @Test
+    fun `足した直後に取り消しても、物が残らない`() {
+        activity.catalog.getChildAt(0).performClick()
+        activity.undo.performClick()
+        activity.redo.performClick()
+        idle()
+        assertEquals(5, activity.furniture.size)
+        val root = activity.furniture.getValue(0).model.parent!!
+        assertEquals(6, root.children.size)
+    }
+
+    @Test
     fun `pauseすると元へ戻る`() {
         grab(3).triggerOnMoveUpdate(ray, Pose(Vector3(0f, 1f, -0.34f)), Vector3.One)
         idle()

@@ -68,6 +68,19 @@ assert.deepEqual(await cell(3), [17, 0]);
 await page.click("#redo");
 assert.deepEqual(await cell(3), [9, 10]);
 
+// 足す・回す・片づける
+await page.click("#catalog button:nth-child(4)");
+assert.deepEqual(await cell(4), [6, 0]);
+await page.click("#turn");
+assert.equal((await items())[4].turned, true);
+await page.click("#remove");
+assert.equal((await items()).length, 4);
+await page.click("#undo");
+assert.equal((await items()).length, 5);
+await page.click("#undo");
+await page.click("#undo");
+assert.equal((await items()).length, 4);
+
 // WebXR: コントローラーで動かす
 await page.waitForFunction(() => document.querySelector("#XRButton")?.textContent === "START XR");
 await page.click("#XRButton");

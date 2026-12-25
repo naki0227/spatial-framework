@@ -8,10 +8,10 @@ const LEFT = -0.5;
 const BACK = -0.9;
 
 export const catalog = {
-  sofa: { cols: 6, rows: 3, height: 0.1, color: "#c8553d" },
-  table: { cols: 4, rows: 4, height: 0.08, color: "#b08968" },
-  shelf: { cols: 5, rows: 2, height: 0.24, color: "#588b8b" },
-  lamp: { cols: 2, rows: 2, height: 0.2, color: "#f2c14e" },
+  sofa: { label: "ソファ", cols: 6, rows: 3, height: 0.1, color: "#c8553d" },
+  table: { label: "テーブル", cols: 4, rows: 4, height: 0.08, color: "#b08968" },
+  shelf: { label: "棚", cols: 5, rows: 2, height: 0.24, color: "#588b8b" },
+  lamp: { label: "ランプ", cols: 2, rows: 2, height: 0.2, color: "#f2c14e" },
 };
 
 export interface Item {
@@ -19,13 +19,14 @@ export interface Item {
   readonly kind: keyof typeof catalog;
   readonly col: number;
   readonly row: number;
+  readonly turned: boolean;
 }
 
 export const INITIAL: readonly Item[] = [
-  { id: 0, kind: "sofa", col: 1, row: 8 },
-  { id: 1, kind: "table", col: 9, row: 4 },
-  { id: 2, kind: "shelf", col: 1, row: 0 },
-  { id: 3, kind: "lamp", col: 17, row: 0 },
+  { id: 0, kind: "sofa", col: 1, row: 8, turned: false },
+  { id: 1, kind: "table", col: 9, row: 4, turned: false },
+  { id: 2, kind: "shelf", col: 1, row: 0, turned: false },
+  { id: 3, kind: "lamp", col: 17, row: 0, turned: false },
 ];
 
 type Three = readonly [number, number, number];
@@ -35,23 +36,49 @@ export function sizeOf({ kind }: Item): Three {
   return [cols * CELL, height, rows * CELL];
 }
 
-export function positionOf({ kind, col, row }: Item): Three {
-  const { cols, rows, height } = catalog[kind];
-  return [LEFT + (col + cols / 2) * CELL, FLOOR + height / 2, BACK + (row + rows / 2) * CELL];
+function footprint({ kind, turned }: Item) {
+  const { cols, rows } = catalog[kind];
+  return turned ? { cols: rows, rows: cols } : { cols, rows };
+}
+
+export function positionOf(item: Item): Three {
+  const { cols, rows } = footprint(item);
+  const x = LEFT + (item.col + cols / 2) * CELL;
+  return [x, FLOOR + catalog[item.kind].height / 2, BACK + (item.row + rows / 2) * CELL];
+}
+
+/** はみ出した分だけ、部屋の中へ戻す。 */
+function inside(item: Item): Item {
+  const { cols, rows } = footprint(item);
+  const clamp = (at: number, limit: number) => Math.min(Math.max(at, 0), limit);
+  return { ...item, col: clamp(item.col, COLS - cols), row: clamp(item.row, ROWS - rows) };
 }
 
 export function snap(item: Item, x: number, z: number): Item {
-  const { cols, rows } = catalog[item.kind];
-  const nearest = (at: number, size: number, limit: number) =>
-    Math.min(Math.max(Math.round(at / CELL - size / 2), 0), limit - size);
-  return { ...item, col: nearest(x - LEFT, cols, COLS), row: nearest(z - BACK, rows, ROWS) };
+  const { cols, rows } = footprint(item);
+  const col = Math.round((x - LEFT) / CELL - cols / 2);
+  return inside({ ...item, col, row: Math.round((z - BACK) / CELL - rows / 2) });
 }
 
 const overlap = (a: Item, b: Item) =>
-  a.col < b.col + catalog[b.kind].cols &&
-  b.col < a.col + catalog[a.kind].cols &&
-  a.row < b.row + catalog[b.kind].rows &&
-  b.row < a.row + catalog[a.kind].rows;
+  a.col < b.col + footprint(b).cols &&
+  b.col < a.col + footprint(a).cols &&
+  a.row < b.row + footprint(b).rows &&
+  b.row < a.row + footprint(a).rows;
 
 export const fits = (items: readonly Item[], item: Item) =>
   !items.some((other) => other.id !== item.id && overlap(other, item));
+
+// 角を動かさない。中心で回すと、丸めのために少しずつずれていく
+export const turn = (item: Item): Item => inside({ ...item, turned: !item.turned });
+
+/** 奥から順に、空いている場所を探す。 */
+export function findSpace(items: readonly Item[], id: number, kind: Item["kind"]) {
+  const { cols, rows } = catalog[kind];
+  for (let row = 0; row <= ROWS - rows; row++) {
+    for (let col = 0; col <= COLS - cols; col++) {
+      const item = { id, kind, col, row, turned: false };
+      if (fits(items, item)) return item;
+    }
+  }
+}

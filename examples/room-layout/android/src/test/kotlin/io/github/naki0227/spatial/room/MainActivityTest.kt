@@ -64,6 +64,12 @@ class MainActivityTest {
         assertEquals(9, items()[3].getInt("col"))
         activity.undo.performClick()
         await("元に戻す") { items()[3].getInt("col") == 17 && activity.redo.isEnabled }
+        activity.catalog.getChildAt(3).performClick()
+        await("足す") { items().size == 5 && activity.adapter.entity("e6") != null }
+        activity.turn.performClick()
+        await("回す") { items()[4].getBoolean("turned") }
+        activity.remove.performClick()
+        await("片づける") { items().size == 4 && activity.adapter.entity("e6") == null }
         controller.pause().stop().destroy()
         shadowOf(Looper.getMainLooper()).idle()
     }

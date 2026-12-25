@@ -1,12 +1,27 @@
 import { WebAdapter } from "@spatial-framework/adapter-web";
 import { type PresentationKind, World } from "@spatial-framework/core";
-import { Room } from "./room.ts";
+import { catalog, type Item, Room } from "./room.ts";
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const message = get("message");
 const enter = get<HTMLButtonElement>("enter");
 const undo = get<HTMLButtonElement>("undo");
 const redo = get<HTMLButtonElement>("redo");
+const turn = get<HTMLButtonElement>("turn");
+const remove = get<HTMLButtonElement>("remove");
+let room: Room;
+
+for (const [kind, { label }] of Object.entries(catalog)) {
+  const add = document.createElement("button");
+  add.type = "button";
+  add.textContent = `${label}を足す`;
+  add.onclick = () => room.add(kind as Item["kind"]);
+  get("catalog").append(add);
+}
+undo.onclick = () => room.undo();
+redo.onclick = () => room.redo();
+turn.onclick = () => room.turn();
+remove.onclick = () => room.remove();
 
 const adapter = new WebAdapter({
   canvas: get<HTMLCanvasElement>("view"),
@@ -20,14 +35,13 @@ const world = new World(adapter, (d) => {
 async function show(kind: PresentationKind): Promise<void> {
   const space = await world.open(kind);
   document.body.dataset.space = kind;
-  const room = new Room(space, (state) => {
+  room = new Room(space, (state) => {
     undo.disabled = !state.canUndo;
     redo.disabled = !state.canRedo;
+    turn.disabled = remove.disabled = !state.selected;
     message.textContent = state.message;
     document.body.dataset.layout = JSON.stringify(state.items);
   });
-  undo.onclick = () => room.undo();
-  redo.onclick = () => room.redo();
   leave = () => {
     delete space.onState;
     return space.close();

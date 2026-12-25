@@ -91,6 +91,53 @@ describe.each(Object.values(profiles))("$name", (profile) => {
     expect(cell(3)).toEqual([9, 10]);
   });
 
+  it("足した家具は空いた所に置かれ、片づけると消える。どちらも元に戻せる", async () => {
+    const { room, adapter, cell, state, errors } = await start();
+    const count = adapter.bodies.size;
+    room.add("lamp");
+    expect(cell(4)).toEqual([6, 0]);
+    expect(state()?.selected?.id).toBe(4);
+    room.remove();
+    expect(adapter.bodies.size).toBe(count);
+    expect(state()?.selected).toBeUndefined();
+    room.undo();
+    expect(adapter.bodies.size).toBe(count + 1);
+    room.undo();
+    expect(adapter.bodies.size).toBe(count);
+    expect(errors()).toEqual([]);
+  });
+
+  it("置く場所がなくなると、足せずに知らせる", async () => {
+    const { room, state } = await start();
+    for (let i = 0; i < 100; i++) room.add("sofa");
+    expect(state()?.message).toBe("置く場所がありません");
+    const { length } = state()?.items ?? [];
+    room.add("sofa");
+    expect(state()?.items.length).toBe(length);
+  });
+
+  it("回すと縦横が入れ替わり、壁からはみ出さず、何度回してもずれていかない", async () => {
+    const { room, adapter, drag, cell, errors } = await start();
+    drag(2, 0.3, -0.35);
+    const { 0: col } = cell(2) ?? [];
+    room.turn();
+    expect(cell(2)).toEqual([col, 7]);
+    expect(adapter.bodies.get("e4")?.pose.q[1]).toBeCloseTo(Math.SQRT1_2);
+    for (let i = 0; i < 9; i++) room.turn();
+    expect(cell(2)).toEqual([col, 7]);
+    expect(errors()).toEqual([]);
+  });
+
+  it("隣の家具に当たる所では回せない", async () => {
+    const { room, drag, cell, message, state } = await start();
+    drag(3, -0.4, -0.75);
+    drag(2, -0.325, -0.85);
+    expect(cell(2)).toEqual([1, 0]);
+    room.turn();
+    expect(message()).toBe("ここでは回せません");
+    expect(state()?.selected?.turned).toBe(false);
+  });
+
   it("掴んだまま閉じても例外にならない", async () => {
     const { adapter, errors, space } = await start();
     adapter.grab("e5");
@@ -102,6 +149,6 @@ describe.each(Object.values(profiles))("$name", (profile) => {
     const { drag, cell, message } = await start();
     drag(3, 0.012, -0.34, "lost");
     expect(cell(3)).toEqual([17, 0]);
-    expect(message()).toBe("");
+    expect(message()).toBe("選択中: ランプ");
   });
 });
