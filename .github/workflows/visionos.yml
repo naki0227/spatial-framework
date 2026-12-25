@@ -1,0 +1,90 @@
+# visionOSのアダプターの試験と、シミュレーターでの起動。実機の操作感は確かめられない。
+name: visionOS
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - adapters/realitykit/**
+      - adapters/bridge/**
+      - examples/**
+      - packages/**
+      - spec/cases/**
+      - scripts/visionos-simulator.sh
+      - scripts/has-color.mjs
+      - .github/workflows/visionos.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: visionos-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # 27.3のシミュレーターはまだ配布されていないため、両方がそろう27.2に固定する
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  DESTINATION: platform=visionOS Simulator,name=Apple Vision Pro,OS=27.2
+jobs:
+  adapter:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:native
+      # シミュレーターの起動中はCPUが埋まり、組み立てが何倍も遅くなる。先に組み立てる
+      - run: xcodebuild build-for-testing -scheme SpatialRealityKit -destination "$DESTINATION"
+        working-directory: adapters/realitykit
+        timeout-minutes: 10
+      - name: Boot the simulator
+        # 同じ名前の端末が、OSの版ごとにある
+        run: |
+          id=$(xcrun simctl list devices "visionOS 27.2" available | grep -oE '[0-9A-F-]{36}' | head -1)
+          xcrun simctl bootstatus "$id" -b
+        timeout-minutes: 10
+      # 並列にするとシミュレーターを複製するので、起動済みの1台だけを使う
+      - run: >-
+          xcodebuild test-without-building -scheme SpatialRealityKit
+          -destination "$DESTINATION" -parallel-testing-enabled NO -collect-test-diagnostics never
+        working-directory: adapters/realitykit
+        timeout-minutes: 20
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:native
+      - run: >-
+          xcodebuild build -quiet -project examples/visionos/Samples.xcodeproj -scheme BoxCarry
+          -destination "$DESTINATION" -derivedDataPath "$RUNNER_TEMP/visionos/build" CODE_SIGNING_ALLOWED=NO
+        timeout-minutes: 10
+      - run: >-
+          xcodebuild build-for-testing -quiet -project examples/visionos/Samples.xcodeproj -scheme RoomLayout
+          -destination "$DESTINATION" -derivedDataPath "$RUNNER_TEMP/visionos/build" CODE_SIGNING_ALLOWED=NO
+        timeout-minutes: 10
+      - name: Boot the simulator
+        # 同じ名前の端末が、OSの版ごとにある
+        run: |
+          id=$(xcrun simctl list devices "visionOS 27.2" available | grep -oE '[0-9A-F-]{36}' | head -1)
+          xcrun simctl bootstatus "$id" -b
+        timeout-minutes: 10
+      - run: scripts/visionos-simulator.sh "$RUNNER_TEMP/visionos" BoxCarry boxcarry box-carry "state idle" 150,88,37
+      - run: scripts/visionos-simulator.sh "$RUNNER_TEMP/visionos" RoomLayout room room-layout "state " 125,48,35
+      # 遅い時の手がかり。シミュレーターの起動後は、CPUの待ちが数百になる（実験10）
+      - run: uptime; sysctl hw.ncpu; memory_pressure | tail -1; ps -Arco %cpu,time,rss,comm | sed -n 1,20p
+      - run: >-
+          xcodebuild test-without-building -project examples/visionos/Samples.xcodeproj -scheme RoomLayout
+          -destination "$DESTINATION" -derivedDataPath "$RUNNER_TEMP/visionos/build"
+          -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO
+        timeout-minutes: 20

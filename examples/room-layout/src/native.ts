@@ -1,4 +1,5 @@
 import { BridgeAdapter, BridgeGlance, type NativeInfo } from "@spatial-framework/adapter-bridge";
+import { checked } from "@spatial-framework/conformance";
 import { World } from "@spatial-framework/core";
 import { Room } from "./room.ts";
 
@@ -15,7 +16,7 @@ globalThis.startRoom = (info, saved) => {
   const adapter = new BridgeAdapter(info, (json) => hostPost(json));
   globalThis.hostReceive = (json) => adapter.receive(json);
   const report = (code: string, message: string) => hostReport("diagnostic", `${code}: ${message}`);
-  const world = new World(adapter, (d) => report(d.code, d.message));
+  const world = new World(checked(adapter), (d) => report(d.code, d.message));
   world.open("immersive").then(
     (space) => {
       const surface = new BridgeGlance((json) => hostReport("glance", json));

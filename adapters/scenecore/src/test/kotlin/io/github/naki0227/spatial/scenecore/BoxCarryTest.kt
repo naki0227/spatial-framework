@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.SessionCreateSuccess
+import androidx.xr.runtime.math.FloatSize3d
 import androidx.xr.runtime.math.Matrix4
 import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Quaternion
@@ -331,6 +332,21 @@ class BoxCarryTest {
         shadowOf(Looper.getMainLooper()).idleFor(30, TimeUnit.SECONDS)
         assertEquals(emptyList<String>(), states)
         assertEquals(emptyList<String>(), diagnostics)
+        controller.windowFocusChanged(true)
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        settle()
+        assertEquals(listOf("idle"), states)
+    }
+
+    /** OSの起動直後は、3Dを出せると言いながら小さい枠に閉じ込めたままで、何も映らないことがある（実験09）。 */
+    @Test
+    fun `3Dを出せると言われても、広い空間に入るまでは開かない`() {
+        controller.windowFocusChanged(false)
+        rule.activitySpaceTester.triggerOnBoundsChanged(FloatSize3d(0.889f, 0.556f, 0.12f))
+        start("free")
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        settle()
+        assertEquals(emptyList<String>(), states)
         controller.windowFocusChanged(true)
         shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
         settle()

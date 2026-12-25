@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
 import type * as Iwer from "iwer";
 import { PerspectiveCamera, Vector3 } from "three";
+import { expect, type Page, test } from "./test.ts";
 
 declare const IWER: typeof Iwer;
 
@@ -29,15 +29,12 @@ const lamp = async (page: Page) => {
 };
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-async function ready(page: Page): Promise<string[]> {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+async function ready(page: Page): Promise<void> {
   await page.goto("/");
   await expect(page.locator("body")).toHaveAttribute("data-space", "bounded");
   await page.evaluate(
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
-  return errors;
 }
 
 async function drag(page: Page, from: [number, number], to: [number, number]): Promise<void> {
@@ -48,7 +45,7 @@ async function drag(page: Page, from: [number, number], to: [number, number]): P
 }
 
 test("家具を並べ替え、足して回し、元に戻せる。開き直しても残る", async ({ page }) => {
-  const errors = await ready(page);
+  await ready(page);
   await drag(page, onScreen(0.4, 1, -0.85), onScreen(0, 1, -0.35));
   expect(await lamp(page)).toEqual([9, 10]);
   await drag(page, onScreen(0, 1, -0.35), onScreen(0.05, 1, -0.6));
@@ -67,7 +64,6 @@ test("家具を並べ替え、足して回し、元に戻せる。開き直し�
   await page.reload();
   await expect(page.locator("body")).toHaveAttribute("data-space", "bounded");
   expect(await items(page)).toEqual(before);
-  expect(errors).toEqual([]);
 });
 
 test("ページの配置のままXRで開き、XRで動かした配置でページへ戻る", async ({ page }) => {
@@ -76,7 +72,7 @@ test("ページの配置のままXRで開き、XRで動かした配置でペー�
     window.device = new IWER.XRDevice(IWER.metaQuest3);
     window.device.installRuntime({ forceInstall: true });
   });
-  const errors = await ready(page);
+  await ready(page);
   await drag(page, onScreen(0.4, 1, -0.85), onScreen(0, 1, -0.35));
   await button(page, "XRで開く").click();
   await expect(page.locator("body")).toHaveAttribute("data-space", "immersive");
@@ -119,5 +115,4 @@ test("ページの配置のままXRで開き、XRで動かした配置でペー�
   await page.evaluate(() => window.device.activeSession?.end());
   await expect(page.locator("body")).toHaveAttribute("data-space", "bounded");
   expect(await lamp(page)).toEqual([17, 10]);
-  expect(errors).toEqual([]);
 });

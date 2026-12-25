@@ -1,4 +1,5 @@
 import { WebAdapter } from "@spatial-framework/adapter-web";
+import { checked } from "@spatial-framework/conformance";
 import { type PresentationKind, UnsupportedError, World } from "@spatial-framework/core";
 import { boxCarry, rules } from "./box-carry.ts";
 
@@ -13,7 +14,9 @@ const adapter = new WebAdapter({
   background: "#eef1f4",
   eye: { from: [0, 1.5, 0.5], to: [0, 0.85, -0.6] },
 });
-const world = new World(adapter, (d) => {
+const world = new World(checked(adapter), (d) => {
+  // アダプターの不具合。見逃さないよう、ページのエラーとしても知らせる
+  if (d.code.startsWith("ADAPTER_")) reportError(new Error(`${d.code}: ${d.message}`));
   notes.textContent = `${d.code}: ${d.message}`;
 });
 

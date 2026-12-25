@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
+import { expect, type Page, test } from "./test.ts";
 
 // アプリと同じ視点から、空間上の点が画面のどこに見えるかを求める
 function onScreen(x: number, y: number, z: number): [number, number] {
@@ -14,19 +14,16 @@ function onScreen(x: number, y: number, z: number): [number, number] {
 const status = (page: Page) => page.locator("#status");
 
 async function ready(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(status(page)).toHaveText("idle");
   // カメラの縦横比は最初の描画で決まる
   await page.evaluate(
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
-  return errors;
 }
 
 test("マウスで箱を目標へ運べる", async ({ page }) => {
-  const errors = await ready(page);
+  await ready(page);
   await page.selectOption("#rule", "table");
   await expect(status(page)).toHaveText("idle");
   await page.mouse.move(...onScreen(-0.25, 1, -0.6));
@@ -35,7 +32,6 @@ test("マウスで箱を目標へ運べる", async ({ page }) => {
   await page.mouse.move(...onScreen(0.25, 1, -0.6), { steps: 8 });
   await page.mouse.up();
   await expect(status(page)).toHaveText("placed");
-  expect(errors).toEqual([]);
 });
 
 test("目標の外で離すとdropped、中断ならidleへ戻る", async ({ page }) => {

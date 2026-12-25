@@ -145,10 +145,10 @@ Phase 1のスケッチから減らしたもの: 空間の入れ子、イベン�
 | 層 | 内容 | 場所 |
 |---|---|---|
 | Unit | Coreの順序・所有権・診断 | Linux、毎PR |
-| Contract | `spec/cases` の事例をTSとKotlinの両方に適用。判定の `unsupported / not_run` の区別は、事例が増えた時に入れる | Linux、毎PR |
+| Contract | `spec/cases` の事例をTS・Kotlin・Swiftに適用。動いているアダプターは `packages/conformance` の `checked` で包み、約束との違いを見つける（[書き方](../writing-an-adapter.md)）。判定の `unsupported / not_run` の区別は、事例が増えた時に入れる | Linux、毎PR |
 | Web結合 | Playwright + IWER。visionOS型の一時入力はIWERにないため自作のfakeで補う （[01](../research/01-web-platform.md)） | Linux、毎PR |
 | SceneCore | Robolectric + 公式testing artifact。TypeScriptの箱アプリをそのまま動かす | Linux、毎PR |
-| visionOS（未着手） | ビルドとSimulator | GitHubの `xcode-27` runner |
+| visionOS | TypeScriptの箱アプリをJavaScriptCoreとRealityKitにつないで動かす。シミュレーターでは、起動・表示・窓のボタンを見る。掴む操作はOSの知らせを模したもの | GitHubの `xcode-27` runner、関係する変更時 |
 | 実機 | 操作感・追従・権限・性能・メモリ | 手動の記録表 |
 
 fakeの合格が示すのは「契約が自分の理解と矛盾しない」ことまでで、OSの実挙動の証明ではない。

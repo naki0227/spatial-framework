@@ -1,7 +1,6 @@
 package io.github.naki0227.spatial.scenecore
 
 import android.content.pm.PackageManager
-import androidx.lifecycle.Lifecycle
 import androidx.xr.arcore.Plane
 import androidx.xr.arcore.PlaneLabel
 import androidx.xr.arcore.TrackingState
@@ -31,7 +30,7 @@ const val FLOOR_PERMISSION = "android.permission.SCENE_UNDERSTANDING_COARSE"
 fun inFront(session: Session, content: Vector3): Pose =
     Pose(session.scene.activitySpace.recommendedContentBoxInFullSpace.center - content)
 
-/** 前後左右は[inFront]と同じで、高さだけを実際の床に合わせる。床が分からなければnull。 */
+/** 前後左右は[inFront]と同じで、高さだけを実際の床に合わせる。床が分からなければnull。[timeoutMs]は床を探す時間。 */
 suspend fun onFloor(session: Session, content: Vector3, timeoutMs: Long = 5_000): Pose? {
     val floor = floorHeight(session, timeoutMs) ?: return null
     val front = inFront(session, content).translation
@@ -42,6 +41,8 @@ private suspend fun floorHeight(session: Session, timeoutMs: Long): Float? {
     if (session.context.checkSelfPermission(FLOOR_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
         return null
     }
+    // 入れないままだと、床の座標を直すための原点が届かない（実験09）
+    if (!session.enterFullSpace()) return null
     val before = session.config.planeTracking
     val started = session.trackPlanes(PlaneTrackingMode.HORIZONTAL_AND_VERTICAL)
     try {
@@ -82,9 +83,6 @@ private suspend fun Session.waitForFloor(): Float {
     )
 }
 
-/** 裏にいる間は、端末の更新が止まる。 */
-private fun Session.resumed() = lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED
-
 /** [inFront]の間だけ時間を数えて、[work]を待つ。時間切れならnull。 */
 internal suspend fun <T> whileInFront(inFront: () -> Boolean, timeoutMs: Long, work: suspend () -> T): T? =
     coroutineScope {
@@ -109,13 +107,17 @@ internal class Floor(val center: Pose, val area: Float)
 /**
  * 見つかった床のうち、一番広いものの高さ。`origin`は、床の座標の原点をActivitySpaceから見た位置。
  * `origin`は、OSから届くまで初期値（原点そのもの）のままなので、その間は待つ。
+ * 起動の途中には、数でない値（NaN）が届くこともある（実験09）。
  * AnchorSpaceで固定する方法は、固定できたと知らせた直後に、同じ理由で高さ0を返すので使わない。
  */
 internal suspend fun waitForFloor(floors: () -> List<Floor>, origin: () -> Pose): Float {
     while (true) {
         val floor = floors().maxByOrNull(Floor::area)
         val from = origin()
-        if (floor != null && from != Pose.Identity) return from.compose(floor.center).translation.y
+        if (floor != null && from != Pose.Identity) {
+            val height = from.compose(floor.center).translation.y
+            if (height.isFinite()) return height
+        }
         delay(TICK_MS)
     }
 }

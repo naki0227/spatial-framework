@@ -1,9 +1,7 @@
 package io.github.naki0227.spatial.scenecore
 
-import android.app.Activity
 import android.graphics.Color
 import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.xr.runtime.Session
@@ -104,14 +102,12 @@ class SceneCoreAdapter(
     /** 見え方が変わったら知らせる。pauseやHome Spaceへの移動では、SceneCoreは掴みの終了を知らせない。 */
     private fun refresh() {
         if (root == null) return
-        val now = if (granted()) activity else "hidden"
+        val now = if (session.canShow3d()) activity else "hidden"
         if (now == shown) return
         shown = now
         if (now != "interactive") bodies.values.toList().forEach(Body::interrupt)
         presentation(now)
     }
-
-    private fun granted() = SpatialCapability.SPATIAL_3D_CONTENT in session.scene.spatialCapabilities
 
     private fun capability(key: String) = if (key == "bounded") "unsupported" else "available"
 
@@ -120,9 +116,9 @@ class SceneCoreAdapter(
         if (kind != "immersive") return "$kind is not supported"
         if (presentation != null) return "close the current presentation first"
         presentation = id
-        if (!reachFullSpace()) {
+        if (!session.enterFullSpace()) {
             presentation = null
-            return "Full Space was not granted. The activity needs focus."
+            return "Could not enter Full Space. The activity needs focus."
         }
         root = Entity.create(session, id, origin, session.scene.activitySpace)
         shown = "interactive"
@@ -130,27 +126,6 @@ class SceneCoreAdapter(
         refresh()
         return null
     }
-
-    /**
-     * 開くのは前面にいる時だけ。焦点がない間の要求は黙って無視されるので、焦点が来るたびに求め、
-     * 時間も焦点がある間だけ数える。OSの起動直後は、前面に出てから焦点が来るまで
-     * 何十秒もかかることがある（実験05）。
-     */
-    private suspend fun reachFullSpace(): Boolean =
-        whileInFront(::focused, FULL_SPACE_TIMEOUT_MS) {
-            var asked = false
-            while (!resumed() || !granted()) {
-                val now = focused()
-                if (now && !asked) session.scene.requestFullSpace()
-                asked = now
-                delay(TICK_MS)
-            }
-            true
-        } ?: (resumed() && granted())
-
-    private fun resumed() = owner.lifecycle.currentState == Lifecycle.State.RESUMED
-
-    private fun focused() = resumed() && (session.context as Activity).hasWindowFocus()
 
     private fun close(detach: Boolean) {
         val id = presentation ?: return
@@ -437,8 +412,6 @@ class SceneCoreAdapter(
     private fun send(message: JSONObject) = post(message.toString())
 
     companion object {
-        private const val FULL_SPACE_TIMEOUT_MS = 10_000L
-
         /** 視線とピンチの片手と両手が切り替わるのを待つ時間。実機では未確認。 */
         private const val HANDOVER_MS = 200L
 

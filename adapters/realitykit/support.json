@@ -1,0 +1,40 @@
+{
+  "platform": "visionOS（RealityKit）",
+  "features": [
+    {
+      "name": "物体と、2Dの窓の表示",
+      "level": "emulated",
+      "evidence": "docs/experiments/10-visionos-simulator.md"
+    },
+    {
+      "name": "窓のボタン（Glance）の押下",
+      "level": "emulated",
+      "evidence": "docs/experiments/10-visionos-simulator.md"
+    },
+    {
+      "name": "手で掴んで運ぶ",
+      "level": "simulated",
+      "evidence": "adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift"
+    },
+    {
+      "name": "机の面だけを動く制約",
+      "level": "simulated",
+      "evidence": "adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift"
+    },
+    {
+      "name": "拡縮",
+      "level": "simulated",
+      "evidence": "adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift"
+    },
+    {
+      "name": "入力の取消や画面の切り替えを中断にする",
+      "level": "simulated",
+      "evidence": "adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift"
+    },
+    {
+      "name": "GLBの表示と掴み（画像のないもの。ビルド時にUSDZへ変換）",
+      "level": "simulated",
+      "evidence": "adapters/realitykit/Tests/SpatialRealityKitTests/AssetTests.swift"
+    }
+  ]
+}
