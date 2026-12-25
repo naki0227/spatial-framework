@@ -72,18 +72,24 @@ adb shell pm list features | grep -i xr || true
 sleep 15
 adb exec-out screencap -p >"$OUT/1-before.png"
 adb install -r "$APK"
-adb shell am start -W -n "$APP/.MainActivity"
-for _ in $(seq 30); do
-  adb logcat -d -s BoxCarry:V | tee "$OUT/state.txt" | grep -q "state: idle" && break
-  sleep 2
+# 遅さで結果が変わるので3回起動し、それぞれ2回撮る
+for run in 1 2 3; do
+  adb shell am force-stop "$APP"
+  adb logcat -c
+  adb shell am start -W -n "$APP/.MainActivity"
+  for _ in $(seq 30); do
+    adb logcat -d -s BoxCarry:V | grep -q "state: idle" && break
+    sleep 2
+  done
+  for shot in 1 2; do
+    sleep 25
+    # adbのscreencapには立体が写らず真っ黒になるので、エミュレータ側から撮る
+    adb emu screenrecord screenshot "$PWD/$OUT/run$run-$shot.png" || true
+  done
+  adb shell pidof "$APP"
+  adb logcat -d -s BoxCarry:V | tee "$OUT/state.txt"
+  grep -q "state: idle" "$OUT/state.txt"
+  # 空間の状態と、画面が作り直された理由
+  adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "boxcarry|Subspace" | cut -c1-700 || true
 done
-cat "$OUT/state.txt"
-sleep 20 # 描画が落ち着くまで
-adb shell pidof "$APP"
-# adbのscreencapには立体が写らず真っ黒になるので、エミュレータ側から撮る
-# 画面が作り直された時に、どの設定が変わったのかを残す
-adb logcat -d -b all | grep -E "elaunch|Config changes|onfig changed" | grep boxcarry | tail -20 || true
-adb emu screenrecord screenshot "$PWD/$OUT/2-app.png" || true
-adb logcat -d -s BoxCarry:V | tee "$OUT/state.txt"
-grep -q "state: idle" "$OUT/state.txt"
 echo "起動して、JSのアプリが動いた"
