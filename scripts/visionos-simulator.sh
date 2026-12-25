@@ -1,33 +1,26 @@
 #!/bin/bash
-# 箱のアプリをvisionOSのシミュレーターで起動し、記録と画面を残す。
-# 使い方: scripts/visionos-simulator.sh <出力先>
+# 組み立て済みのサンプルを、起動済みのvisionOSシミュレーターで動かし、記録と画面を残す。
+# 使い方: scripts/visionos-simulator.sh <出力先> <scheme> <bundle idの末尾> <ログの頭> <出るべき文字> <画面に映るべき色 r,g,b>
 set -euo pipefail
-out=$1
-app=io.github.naki0227.spatial.boxcarry
+out=$1 scheme=$2 app=io.github.naki0227.spatial.$3 tag=$4 ready=$5 color=$6
 mkdir -p "$out"
 
-xcodebuild build -quiet -project examples/box-carry/visionos/BoxCarry.xcodeproj -scheme BoxCarry \
-  -destination 'platform=visionOS Simulator,name=Apple Vision Pro' \
-  -derivedDataPath "$out/build" CODE_SIGNING_ALLOWED=NO
-
-device=$(xcrun simctl list devices available | sed -n 's/.*Apple Vision Pro (\([0-9A-F-]*\)).*/\1/p' | head -1)
-xcrun simctl boot "$device" 2>/dev/null || true
-xcrun simctl bootstatus "$device" -b
-xcrun simctl install "$device" "$out/build/Build/Products/Release-xrsimulator/BoxCarry.app"
-xcrun simctl launch --terminate-running-process --stdout="$out/app.log" --stderr="$out/app.err" "$device" $app
+xcrun simctl install booted "$out/build/Build/Products/Release-xrsimulator/$scheme.app"
+# 手元の高さの物は、そのままでは画面に写らない。場面を上と奥へずらす
+# ファイルへ直接出すと、printが溜め込まれて届かない
+xcrun simctl launch --terminate-running-process --console-pty booted "$app" \
+  -raise 0.3 -ahead 0.6 >"$out/$tag.log" 2>&1 &
 
 for _ in $(seq 60); do
-  grep -q 'box-carry: state idle' "$out/app.log" && break
+  grep -q "$tag: $ready" "$out/$tag.log" && break
   sleep 1
 done
-sleep 5
-xcrun simctl io "$device" screenshot "$out/screen.png" || true
-if [ -n "${SHOW_SCREEN:-}" ]; then
-  sips -Z 900 -s format jpeg "$out/screen.png" --out "$out/screen.jpg" >/dev/null
-  echo "screen: $(base64 -i "$out/screen.jpg" | tr -d '\n')"
-fi
-cat "$out/app.log"
-tail -20 "$out/app.err"
-# 場面が開き、箱が置かれ、診断が1つも出ていないこと
-grep -q 'box-carry: state idle' "$out/app.log"
-! grep -q 'box-carry: \(diagnostic\|failed\)' "$out/app.log"
+sleep 20 # 立体は、窓より遅れて出る
+xcrun simctl io booted screenshot "$out/$tag.png"
+sips -Z 900 -s format bmp "$out/$tag.png" --out "$out/$tag.bmp" >/dev/null
+xcrun simctl terminate booted "$app" || true
+grep "$tag: " "$out/$tag.log" | cut -c1-300 || tail -20 "$out/$tag.log" | cut -c1-300
+# 場面が開き、診断が1つも出ず、立体が本当に映っていること
+grep -q "$tag: $ready" "$out/$tag.log"
+if grep -q "$tag: \(diagnostic\|failed\)" "$out/$tag.log"; then exit 1; fi
+node scripts/has-color.mjs "$out/$tag.bmp" "$color"
