@@ -14,3 +14,4 @@ playwright-report/
 *.xcframework/
 # 計測の記録。人の動きを含みうる
 /take*.jsonl
+__pycache__/
