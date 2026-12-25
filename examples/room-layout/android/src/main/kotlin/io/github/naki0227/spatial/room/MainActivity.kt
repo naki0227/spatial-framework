@@ -14,13 +14,11 @@ import androidx.xr.runtime.math.Vector3
 import androidx.xr.scenecore.scene
 import io.github.naki0227.spatial.glance.GlancePanel
 import io.github.naki0227.spatial.quickjs.ScriptHost
-import androidx.xr.scenecore.Space
 import io.github.naki0227.spatial.scenecore.FLOOR_PERMISSION
 import io.github.naki0227.spatial.scenecore.SceneCoreAdapter
 import io.github.naki0227.spatial.scenecore.inFront
 import io.github.naki0227.spatial.scenecore.onFloor
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -68,18 +66,15 @@ class MainActivity : ComponentActivity() {
     private fun start(session: Session, origin: Pose) {
         val scene = session.scene
         scene.keyEntity = null // OSがパネルを物の位置へ動かさないようにする
+        val before = scene.mainPanelEntity.getScale() // 調査用
+        scene.mainPanelEntity.setScale(1f) // OSが起動時に1.75倍にすることがある（実験05）
+        Log.i("RoomLayout", "panel scale: $before -> ${scene.mainPanelEntity.getScale()}") // 調査用
+        lifecycleScope.launch { // 調査用
+            kotlinx.coroutines.delay(6_000)
+            Log.i("RoomLayout", "panel scale later: ${scene.mainPanelEntity.getScale()}")
+        }
         scene.mainPanelEntity.size = FloatSize2d(0.8f, 0.35f)
         scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.45f, -0.9f))))
-        // 調査用: 1回目の起動だけパネルが大きく出る原因を絞る
-        lifecycleScope.launch {
-            repeat(8) {
-                val p = scene.mainPanelEntity
-                val scales = listOf(Space.PARENT, Space.ACTIVITY).map { s -> p.getScale(s) }
-                val at = p.getPose(Space.ACTIVITY).translation
-                Log.i("RoomLayout", "panel: size=${p.size} px=${p.sizeInPixels} scales=$scales at=$at")
-                delay(1_000)
-            }
-        }
         scene.addSpatialVisibilityChangedListener { Log.i("RoomLayout", "visibility: $it") }
         host = ScriptHost(lifecycleScope, onPost = { adapter.receive(it) }, onReport = ::show)
         adapter = SceneCoreAdapter(session, this, origin, host::receive)
