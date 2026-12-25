@@ -76,6 +76,8 @@ adb shell pm list features | grep -i xr || true
 sleep 15
 adb exec-out screencap -p >"$OUT/1-before.png"
 adb install -r "$APK"
+# 部屋アプリだけが、床を探す許可を求める
+adb shell pm grant "$APP" android.permission.SCENE_UNDERSTANDING_COARSE 2>&1 | head -2 || true
 ready() {
   for _ in $(seq 30); do
     adb logcat -d -s "$TAG":V | grep -q "$READY" && return
@@ -101,7 +103,7 @@ for run in 1 2 3; do
     adb emu screenrecord screenshot "$PWD/$OUT/run$run-$shot.png" || true
   done
   adb shell pidof "$APP"
-  adb logcat -d -s "$TAG":V | tee "$OUT/state.txt"
+  adb logcat -d -s "$TAG":V | cut -c1-600 | tee "$OUT/state.txt"
   grep -q "$READY" "$OUT/state.txt"
   # 空間の状態と、画面が作り直された理由
   adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "$APP|Subspace" | cut -c1-700 || true

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.software.xr.api.spatial" android:required="true" />
+    <!-- 床の高さを知るために使う。断られても、OSが勧める高さで動く -->
+    <uses-permission android:name="android.permission.SCENE_UNDERSTANDING_COARSE" />
     <application android:label="Room Layout">
         <!-- configChanges: 起動直後にFull Spaceへ移る時、画面が作り直されて物の位置が失われるのを防ぐ -->
         <activity
