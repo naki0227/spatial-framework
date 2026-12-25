@@ -1,0 +1,43 @@
+# AndroidでJSを動かす部品を、通常のAndroidエミュレータで比べる実験。必須の検査ではない。
+name: JS hosts (experiment)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [.github/workflows/js-hosts.yml, scripts/js-hosts.sh, "comparisons/js-hosts/**"]
+permissions:
+  contents: read
+concurrency:
+  group: js-hosts-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci --ignore-scripts
+      - run: npm run build:native
+      - run: ./gradlew -p ../../comparisons/js-hosts assembleDebug --console=plain
+        working-directory: adapters/scenecore
+      - name: KVMを使えるようにする
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: scripts/js-hosts.sh ${{ matrix.api }}
