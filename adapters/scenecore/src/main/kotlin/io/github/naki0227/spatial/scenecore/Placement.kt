@@ -1,6 +1,5 @@
 package io.github.naki0227.spatial.scenecore
 
-import android.app.Activity
 import android.content.pm.PackageManager
 import androidx.lifecycle.Lifecycle
 import androidx.xr.arcore.Plane
@@ -20,7 +19,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** 床を探すのに要る許可。アプリがmanifestに書き、利用者に求める。 */
@@ -47,7 +45,7 @@ private suspend fun floorHeight(session: Session, timeoutMs: Long): Float? {
     val before = session.config.planeTracking
     val started = session.trackPlanes(PlaneTrackingMode.HORIZONTAL_AND_VERTICAL)
     try {
-        return whileInFront(session::focused, timeoutMs) {
+        return whileInFront(session::resumed, timeoutMs) {
             if (started.await()) session.waitForFloor() else null
         }
     } finally {
@@ -65,10 +63,7 @@ private fun Session.trackPlanes(mode: PlaneTrackingMode, after: Job? = null): De
     CoroutineScope(Dispatchers.IO).async {
         after?.join()
         try {
-            android.util.Log.i("RoomLayout", "probe: configure $mode begin")
-            val result = configure(Config.Builder(config).setPlaneTracking(mode).build())
-            android.util.Log.i("RoomLayout", "probe: configure $mode end ${result::class.simpleName}")
-            result is SessionConfigureSuccess
+            configure(Config.Builder(config).setPlaneTracking(mode).build()) is SessionConfigureSuccess
         } catch (_: IllegalStateException) {
             false // 待つ間に、Sessionが破棄された
         }
@@ -76,17 +71,6 @@ private fun Session.trackPlanes(mode: PlaneTrackingMode, after: Job? = null): De
 
 private suspend fun Session.waitForFloor(): Float {
     val planes = Plane.subscribe(this)
-    var last = ""
-    CoroutineScope(Dispatchers.Main).launch {
-        repeat(240) {
-            val now = planes.value.map { it.state.value }.groupingBy { "${it.label}/${it.trackingState}" }.eachCount()
-            val origin = scene.perceptionSpace.transformPoseTo(Pose.Identity, scene.activitySpace).translation
-            val text = "focus=${focused()} planes=$now origin=$origin"
-            if (text != last) android.util.Log.i("RoomLayout", "probe: $text")
-            last = text
-            delay(250)
-        }
-    }
     return waitForFloor(
         floors = {
             planes.value
@@ -98,12 +82,8 @@ private suspend fun Session.waitForFloor(): Float {
     )
 }
 
-/**
- * 前面にいて、焦点もある。裏にいる間は端末の更新が止まり、焦点がない間はOSに求めても無視される。
- * OSの起動直後は、前面に出てから焦点が来るまで何十秒もかかることがある（実験05）。
- */
-internal fun Session.focused() =
-    lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED && (context as Activity).hasWindowFocus()
+/** 裏にいる間は、端末の更新が止まる。 */
+private fun Session.resumed() = lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED
 
 /** [inFront]の間だけ時間を数えて、[work]を待つ。時間切れならnull。 */
 internal suspend fun <T> whileInFront(inFront: () -> Boolean, timeoutMs: Long, work: suspend () -> T): T? =

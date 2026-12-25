@@ -38,7 +38,7 @@ class OnFloorTest {
     @get:Rule(order = 0) val perception = ArCoreTestRule()
     @get:Rule(order = 1) val scene = SceneCoreTestRule()
 
-    private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().windowFocusChanged(true)
+    private val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     private val activity = controller.get()
     private lateinit var session: Session
     private val table =
@@ -105,19 +105,6 @@ class OnFloorTest {
         idle(60)
         assertFalse(found.isCompleted)
         controller.resume()
-        idle(60)
-        assertTrue(found.isCompleted)
-    }
-
-    @Test
-    fun `前面にいても焦点がない間は、探す時間に数えない`() = whileUpdating {
-        perception.addTrackables(table)
-        open()
-        controller.windowFocusChanged(false)
-        val found = search()
-        idle(60)
-        assertFalse(found.isCompleted)
-        controller.windowFocusChanged(true)
         idle(60)
         assertTrue(found.isCompleted)
     }

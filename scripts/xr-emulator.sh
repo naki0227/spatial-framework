@@ -86,7 +86,7 @@ ready() {
   return 1
 }
 # 遅さで結果が変わるので3回起動し、それぞれ2回撮る
-for run in 1; do # 調査用
+for run in 1 2 3; do
   adb shell am force-stop "$APP"
   adb logcat -c
   adb shell am start -W -n "$APP/.MainActivity"
@@ -109,4 +109,4 @@ for run in 1; do # 調査用
   adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "$APP|Subspace" | cut -c1-700 || true
 done
 # 「視野に入った」の通知は変化した時だけなので、見えていても来ないことがある。掴めたかで判定する
-# 調査用: scripts/xr-input.sh "$OUT" "$TAG"
+scripts/xr-input.sh "$OUT" "$TAG"

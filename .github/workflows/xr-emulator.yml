@@ -26,13 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: 1, app: room-layout, package: room, tag: RoomLayout, ready: '"items":' }
-          - { n: 2, app: room-layout, package: room, tag: RoomLayout, ready: '"items":' }
-          - { n: 3, app: room-layout, package: room, tag: RoomLayout, ready: '"items":' }
-          - { n: 4, app: room-layout, package: room, tag: RoomLayout, ready: '"items":' }
-          - { n: 5, app: room-layout, package: room, tag: RoomLayout, ready: '"items":' }
-          - { n: 6, app: room-layout, package: room, tag: RoomLayout, ready: '"items":' }
-          - { n: 7, app: room-layout, package: room, tag: RoomLayout, ready: '"items":' }
+          - { app: box-carry, package: boxcarry, tag: BoxCarry, ready: "state: idle" }
           - { app: room-layout, package: room, tag: RoomLayout, ready: '"items":' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
