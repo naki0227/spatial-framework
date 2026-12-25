@@ -46,8 +46,8 @@ AIエージェントと開発者向けの作業規則。
 `comparisons/` は比較用の使い捨てで、上の検査の対象外。
 
 Androidの依存は、SHA-256を `adapters/scenecore/gradle/verification-metadata.xml` と照合する。合わないとビルドは止まる。
-依存の版を変えたら、このファイルを消してLinuxで作り直し、版を変えていない行に差が出ていないかを確かめる。照合に失敗しただけの時は、作り直さずに原因を調べる。
+依存の版を変えたら、このファイルを消し、Linuxの**空のキャッシュ**で作り直す。キャッシュが残っていると、取りに行かなかった物が記録から抜ける。作り直したら、版を変えていない行に差が出ていないかを確かめる。照合に失敗しただけの時は、作り直さずに原因を調べる。
 
 ```sh
-./gradlew --write-verification-metadata sha256 testDebugUnitTest lintRelease assembleRelease assembleDebug
+GRADLE_USER_HOME=$(mktemp -d) ./gradlew --no-daemon --write-verification-metadata sha256 testDebugUnitTest lintRelease assembleRelease assembleDebug
 ```

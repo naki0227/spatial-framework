@@ -34,7 +34,7 @@
 - [ ] fork版React Nativeの継続性
 - [ ] Meta SDKへの任意依存の可否（条文の専門家確認）
 - [ ] 名前。候補の単独名はnpm・crates.ioですべて使用済み。商標は未調査
-- [ ] Gradleの依存の指紋のうち、Maven Central本体と未照合の275件を照合する（[作業報告](reports/2026-12-25-dependency-verification.md)）
+- [ ] Gradleの依存の指紋のうち、Maven Central本体と未照合の287件を照合する（[作業報告](reports/2026-12-25-dependency-verification.md)）
 - [ ] macOS・WindowsでもAndroidをビルドするなら、OS別の部品（`aapt2`）の指紋を足す
 
 ## 保留
