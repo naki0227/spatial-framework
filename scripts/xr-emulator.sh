@@ -19,6 +19,7 @@ ls -l /dev/kvm
 ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true
 emulator -version | head -1 || true
 emulator -accel-check || true
+vulkaninfo --summary 2>&1 | grep -E "deviceName|driverName|apiVersion|ERROR" || true
 DIR="$ANDROID_HOME/$(tr ';' '/' <<<"$IMAGE")"
 ls "$DIR"
 cat "$DIR/advancedFeatures.ini" 2>/dev/null | head -80 || true
