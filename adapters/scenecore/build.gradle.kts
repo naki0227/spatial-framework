@@ -28,6 +28,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime:2.10.0")
 
     testImplementation("androidx.activity:activity:1.13.1")
+    testImplementation("androidx.xr.arcore:arcore-testing:1.0.0")
     testImplementation("androidx.xr.scenecore:scenecore-testing:1.0.1")
     testImplementation("io.github.dokar3:quickjs-kt-jvm:1.1.4")
     testImplementation("junit:junit:4.13.2")

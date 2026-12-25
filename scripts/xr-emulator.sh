@@ -49,6 +49,11 @@ EMULATOR=$!
 finish() {
   echo "== emulator"; grep -v "^$" "$OUT/emulator.txt" | grep -E 'INFO|WARNING|ERROR|FATAL' | tail -25
   timeout 30 adb logcat -d >"$OUT/logcat-full.log" 2>/dev/null || true
+  # 固まった時は、どこで止まったかをOSの記録から出す
+  echo "== 固まった記録"
+  timeout 60 adb shell dumpsys dropbox --print data_app_anr >"$OUT/anr.txt" 2>/dev/null || true
+  grep -E "^(Subject|Process|Activity):" "$OUT/anr.txt" | cut -c1-200 || true
+  awk '/^"(main|DefaultDispatcher|OpenXr|Session)/{p=1} /^$/{p=0} p' "$OUT/anr.txt" | cut -c1-170 | head -150 || true
   echo "== app"; grep -E " $(adb shell pidof "$APP" 2>/dev/null || echo none) |AndroidRuntime.*(FATAL|Exception)" "$OUT/logcat-full.log" | grep -v "non-JNI local reference" | cut -c1-240 | tail -90 | tee "$OUT/app.txt"
   ls -l "$OUT"
   kill "$EMULATOR" 2>/dev/null || true
@@ -108,5 +113,31 @@ for run in 1 2 3; do
   # 空間の状態と、画面が作り直された理由
   adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "$APP|Subspace" | cut -c1-700 || true
 done
+if [ "$TAG" = RoomLayout ]; then
+  # 調査用: 起動の途中でホームへ移り、戻す。60秒で開かなければ固まったとみなす
+  FROZEN=0
+  for n in $(seq 16); do
+    adb shell am force-stop "$APP"
+    adb logcat -c
+    adb shell am start -n "$APP/.MainActivity" >/dev/null
+    WAIT=$(awk -v n="$n" 'BEGIN { print 1 + (n % 8) * 0.5 }')
+    sleep "$WAIT"
+    adb shell input keyevent HOME
+    sleep 2
+    adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
+    if ready; then
+      echo "試行$n: $WAIT秒でホームへ → 開いた"
+    else
+      echo "試行$n: $WAIT秒でホームへ → 開かない"
+      adb logcat -d -s "$TAG":V | tail -3
+      adb shell input tap 700 300
+      sleep 15
+      FROZEN=$((FROZEN + 1))
+      [ "$FROZEN" -lt 3 ] || break
+    fi
+  done
+  echo "開かなかった回数: $FROZEN"
+  exit 0
+fi
 # 「視野に入った」の通知は変化した時だけなので、見えていても来ないことがある。掴めたかで判定する
 scripts/xr-input.sh "$OUT" "$TAG"
