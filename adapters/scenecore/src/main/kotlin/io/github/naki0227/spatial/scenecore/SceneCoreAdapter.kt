@@ -122,7 +122,7 @@ class SceneCoreAdapter(
         if (presentation != null) return "close the current presentation first"
         // フォーカスがないと要求は黙って無視されるので、能力の変化を待って確かめる
         presentation = id
-        if (withTimeoutOrNull(FULL_SPACE_TIMEOUT_MS) { enterFullSpace() } == null) {
+        if (!waitFor(FULL_SPACE_TIMEOUT_MS, ::granted) { enterFullSpace() }) {
             presentation = null
             return "Full Space was not granted. The activity needs focus."
         }
@@ -434,7 +434,7 @@ class SceneCoreAdapter(
     private fun send(message: JSONObject) = post(message.toString())
 
     companion object {
-        private const val FULL_SPACE_TIMEOUT_MS = 5_000L
+        private const val FULL_SPACE_TIMEOUT_MS = 10_000L
 
         /** 視線とピンチの片手と両手が切り替わるのを待つ時間。実機では未確認。 */
         private const val HANDOVER_MS = 200L
@@ -463,3 +463,13 @@ private fun linear(hex: String): Vector4 {
     }
     return Vector4(channel(Color.red(color)), channel(Color.green(color)), channel(Color.blue(color)), 1f)
 }
+
+/**
+ * 通知を待ち、時間が切れたら今の状態で決める。
+ * main threadが混んでいると、変化の通知より先に時間切れが処理されることがある。
+ */
+internal suspend fun waitFor(
+    timeoutMs: Long,
+    ready: () -> Boolean,
+    notified: suspend () -> Unit,
+): Boolean = withTimeoutOrNull(timeoutMs) { notified() } != null || ready()
