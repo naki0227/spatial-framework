@@ -1,5 +1,5 @@
-"""Android XRエミュレータの手や視線を、マウスの代わりに動かす。
-使い方: python xr-hand.py <hand|eye|mouse> <x1> <y1> <x2> <y2>
+"""Android XRエミュレータの手を動かす。
+使い方: python xr-hand.py <x1> <y1> <x2> <y2>
 座標は画面の画素。(x1, y1)で押し、(x2, y2)まで動かして離す。
 通信の決まりは、エミュレータに付いてくる定義ファイルから作る（この中には入れない）。
 """
@@ -30,13 +30,12 @@ def load(folder):
     return messages, service
 
 
-def events(messages, kind, start, end):
-    field = {"hand": "xr_hand_event", "eye": "xr_eye_event", "mouse": "mouse_event"}[kind]
-
+def events(messages, start, end):
     def at(rate, pressed):
         x, y = (round(a + (b - a) * rate) for a, b in zip(start, end))
-        event = messages.MouseEvent(x=x, y=y, buttons=int(pressed))
-        return messages.InputEvent(**{field: event})
+        return messages.InputEvent(
+            xr_hand_event=messages.MouseEvent(x=x, y=y, buttons=int(pressed))
+        )
 
     for _ in range(4):
         yield at(0, False)
@@ -49,10 +48,9 @@ def events(messages, kind, start, end):
 
 
 if __name__ == "__main__":
-    kind, *numbers = sys.argv[1:]
-    x1, y1, x2, y2 = map(int, numbers)
+    x1, y1, x2, y2 = map(int, sys.argv[1:])
     messages, service = load(os.path.join(os.environ["ANDROID_HOME"], "emulator", "lib"))
     with grpc.insecure_channel("localhost:8554") as channel:
         stub = service.EmulatorControllerStub(channel)
-        stub.streamInputEvent(events(messages, kind, (x1, y1), (x2, y2)), timeout=60)
-    print(f"{kind}: ({x1}, {y1}) から ({x2}, {y2}) へ")
+        stub.streamInputEvent(events(messages, (x1, y1), (x2, y2)), timeout=60)
+    print(f"手: ({x1}, {y1}) から ({x2}, {y2}) へ")

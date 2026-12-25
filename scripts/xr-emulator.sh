@@ -99,4 +99,4 @@ done
 # 1回目はOSの準備中で、通知が来ないことがある。最後の回で判定する
 grep -q "visibility: WITHIN_FIELD_OF_VIEW" "$OUT/state.txt"
 echo "JSのアプリが動き、置いた物が視野に入った"
-scripts/xr-input.sh "$OUT" "$TAG" || true
+scripts/xr-input.sh "$OUT" "$TAG"
