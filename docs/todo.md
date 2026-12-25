@@ -9,7 +9,7 @@
 
 ## 次にやること
 
-- [ ] visionOS: 部屋の模様替えと、ボタンの板を動かす
+- [ ] visionOS: ボタンの試験で出る「already parented」の警告が、誰の部品についてか（実験10）
 - [ ] visionOS: シミュレーターで、実際に掴む操作を試す手段（視線とつまむ入力を外から送れるか）
 - [ ] GLBの色を変える手段。必要なアプリが出たら（理由は実験04）
 - [ ] SceneCore: 利用者が原点を動かした後も、床に合わせ直す（今は開いた時だけ。実験09）。エミュレータでは原点を動かせず、試せない
@@ -34,7 +34,7 @@
 - [ ] fork版React Nativeの継続性
 - [ ] Meta SDKへの任意依存の可否（条文の専門家確認）
 - [ ] 名前。候補の単独名はnpm・crates.ioですべて使用済み。商標は未調査
-- [ ] Gradleの依存の指紋のうち、Maven Central本体と未照合の287件を照合する（[作業報告](reports/2026-12-25-dependency-verification.md)）
+- [ ] Gradleの依存の指紋のうち、未照合の40件を配布元と照合する（[作業報告](reports/2026-12-25-dependency-verification.md)）
 - [ ] macOS・WindowsでもAndroidをビルドするなら、OS別の部品（`aapt2`）の指紋を足す
 
 ## 保留
@@ -45,7 +45,7 @@
 
 ## 完了
 
-- [x] visionOSのアダプターと箱のアプリ（GitHubのMacで、組み立てと試験まで）。JSはOS同梱のJavaScriptCore（ADR 0002）
+- [x] visionOSのアダプター、箱のアプリ、部屋の模様替え、ボタンの板（シミュレーター。実験10）。JSはOS同梱のJavaScriptCore（ADR 0002）
 - [x] SceneCore: OSの起動直後に、開けたと答えたのに何も映らない不具合（実験09）
 - [x] アダプターが約束を守るかを、動かしながら調べる `packages/conformance`
 - [x] 対応表を、検証段階と根拠つきで自動で作る（ADR 0004）

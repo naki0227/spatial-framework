@@ -4,7 +4,7 @@ AIエージェントと開発者向けの作業規則。
 
 ## 現在の段階
 
-試作と比較実験（Phase 3）。Core・Web・SceneCoreの試作が動く。Android XRはエミュレータでの起動と表示まで確認した。実機では何も確かめていない。CIの変更と機能の変更はコミットを分ける。
+試作と比較実験（Phase 3）。Core・Web・SceneCore・visionOSの試作が動く。Android XRはエミュレータで掴む操作まで、visionOSはシミュレーターでの起動と試験まで確認した。実機では何も確かめていない。CIの変更と機能の変更はコミットを分ける。
 
 ## 最初に読むもの
 
@@ -43,6 +43,8 @@ AIエージェントと開発者向けの作業規則。
 | 画面で試す | `npm run dev`（箱を運ぶ）、`npm run dev:room`（部屋の模様替え）、`npm run dev:guide`（計測とグラス） |
 | Viconの橋渡し（Python 3） | `npm run test:vicon` |
 | SceneCoreとAndroidアプリ（JDK 21、Android SDK 36） | `npm run build:native && cd adapters/scenecore && ./gradlew testDebugUnitTest lintRelease assembleRelease` |
+
+| visionOS（Mac、Xcode 27） | `npm run build:native` の後、`examples/visionos/Samples.xcodeproj` を開く。試験は `cd adapters/realitykit && xcodebuild test -scheme SpatialRealityKit -destination 'platform=visionOS Simulator,name=Apple Vision Pro'` |
 
 `comparisons/` は比較用の使い捨てで、上の検査の対象外。
 
