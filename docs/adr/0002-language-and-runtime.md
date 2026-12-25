@@ -1,6 +1,6 @@
 # 0002 言語と実行方式
 
-- 状態: **Accepted**（2026-12-24、本人の回答による）。項目3のホストは、AndroidをQuickJSに決定（2026-12-25、本人が承認）。visionOSは未決
+- 状態: **Accepted**（2026-12-24、本人の回答による）。項目3のホストは、AndroidをQuickJS（2026-12-25、本人が承認）、visionOSをOS同梱のJavaScriptCore（2026-12-26、本人の委任による）に決定
 - 日付: 2026-12-24
 
 ## 条件
@@ -23,7 +23,7 @@
 ## 決定
 1. アプリとCoreはTypeScript。Coreは依存ゼロで、エンジンにもReact Nativeにも依存しない。
 2. アダプターは各OSの言語（Swift / Kotlin / TypeScript）。
-3. **ネイティブでJSを動かすホストは、AndroidではQuickJSにする**（理由は下の2026-12-25の追記）。visionOSは、測ってから決める。測る前の既定候補はReact Nativeのモジュール（TurboModule / Fabric）、対抗はHermesの自前埋込。
+3. **ネイティブでJSを動かすホストは、AndroidではQuickJSにする**（理由は下の2026-12-25の追記）。visionOSではOS同梱のJavaScriptCoreにする（2026-12-26の追記）。
 
 調査07はHermes自前埋込を推していたが採らない。RNのvisionOS版が止まっているという却下理由は誤りで、別のforkが0.88系で続いている（09 §1.1）。Hermes本家は単体埋込みを案内しJSIを安定APIとしているため（08 項目10c）、自前埋込は技術的に可能である。ただしイベントループやデバッグなど差別化にならない部分の保守を背負う。
 
@@ -35,6 +35,18 @@ CoreとKotlinのアダプターは、JSON文字列の往復だけでつながっ
 2026-12-25追記: Android用のQuickJSも、x86_64のエミュレータでは動いた（[実験05](../experiments/05-xr-emulator.md)）。arm64の実機は未確認。
 
 2026-12-25追記（**決定、本人が承認**）: 項目3のAndroid側は、QuickJSにする。React Nativeは圧縮後で5.6 MB以上増え、画面の部品は使わない。Hermes単体はC++のつなぎを自作する必要がある。公式の `javascriptengine` は、試した環境に必要な機能がなかった（[実験08](../experiments/08-js-hosts.md)）。visionOS側は未決のまま。
+
+2026-12-26追記（**決定、本人の委任による**）: 項目3のvisionOS側は、OS同梱のJavaScriptCoreにする。
+
+| 案 | 判断 | 理由 |
+|---|---|---|
+| **JavaScriptCore** | **採用** | アプリに足す物がない。visionOS 1.0から公開API。つなぎはSwiftの1ファイルで済んだ |
+| QuickJSを持ち込む | 外す | Androidと同じエンジンになるが、C言語のつなぎと更新を自分で抱える。同じにする利点は、今のところ見つかっていない |
+| React Native / Hermes | 外す | Androidで外した理由（大きさ、使わない画面部品、C++のつなぎ）がそのまま当てはまる。visionOS版は1社のfork頼み |
+
+欠点: AndroidとvisionOSでエンジンが違い、JSの新しい機能の対応時期もずれる。アプリのJSは `es2022` に変換してそろえる。エンジンに触れるのは `ScriptHost` だけなので、困ったら1ファイルの差し替えで済む。
+
+見直す条件: 片方のエンジンだけで起きる不具合が続く、または実機でイベントの処理が1フレームに収まらない。速度は実機がないため測っていない。
 
 ## 欠点とリスク
 - RNのvisionOS版は、競合でもあるViroの開発元1社のforkに依存し、実績は約3か月半。

@@ -21,6 +21,15 @@
 |---|---|---|
 | 文とボタンの表示、決定キーでの操作 | `emulated` | [guide.spec.ts](../e2e/guide.spec.ts) |
 
+## visionOS（RealityKit）
+
+| できること | 検証段階 | 根拠 |
+|---|---|---|
+| 手で掴んで運ぶ | `simulated` | [BoxCarryTests.swift](../adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift) |
+| 机の面だけを動く制約 | `simulated` | [BoxCarryTests.swift](../adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift) |
+| 拡縮 | `simulated` | [BoxCarryTests.swift](../adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift) |
+| 入力の取消や画面の切り替えを中断にする | `simulated` | [BoxCarryTests.swift](../adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift) |
+
 ## Android XR（Jetpack SceneCore）
 
 | できること | 検証段階 | 根拠 |
