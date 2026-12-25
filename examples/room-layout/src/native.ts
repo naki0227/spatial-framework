@@ -1,6 +1,6 @@
-import { BridgeAdapter, type NativeInfo } from "@spatial-framework/adapter-bridge";
+import { BridgeAdapter, BridgeGlance, type NativeInfo } from "@spatial-framework/adapter-bridge";
 import { World } from "@spatial-framework/core";
-import { catalog, Room } from "./room.ts";
+import { Room } from "./room.ts";
 
 // ネイティブのホストが用意する関数と、ホストから呼ばれる関数
 declare global {
@@ -8,10 +8,7 @@ declare global {
   var hostReport: (kind: string, text: string) => void;
   var hostReceive: (json: string) => void;
   var startRoom: (info: NativeInfo, saved: string | null) => void;
-  var command: (
-    name: "add" | "undo" | "redo" | "turn" | "remove",
-    kind: keyof typeof catalog,
-  ) => void;
+  var press: (id: string) => void;
 }
 
 globalThis.startRoom = (info, saved) => {
@@ -21,9 +18,9 @@ globalThis.startRoom = (info, saved) => {
   const world = new World(adapter, (d) => report(d.code, d.message));
   world.open("immersive").then(
     (space) => {
-      hostReport("catalog", JSON.stringify(catalog));
-      const room = new Room(space, saved, (state) => hostReport("state", JSON.stringify(state)));
-      globalThis.command = (name, kind) => room[name](kind);
+      const surface = new BridgeGlance((json) => hostReport("glance", json));
+      globalThis.press = (id) => surface.press(id);
+      new Room(space, surface, saved, (state) => hostReport("state", JSON.stringify(state)));
     },
     (error) => report("OPEN_FAILED", String(error)),
   );

@@ -8,6 +8,8 @@
     "@spatial-framework/adapter-bridge": "0.0.0",
     "@spatial-framework/adapter-web": "0.0.0",
     "@spatial-framework/core": "0.0.0",
+    "@spatial-framework/glance": "0.0.0",
+    "@spatial-framework/adapter-glance-web": "0.0.0",
     "three": "0.188.0"
   }
 }

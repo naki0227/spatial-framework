@@ -1,6 +1,8 @@
 package io.github.naki0227.spatial.room
 
 import android.os.Looper
+import android.widget.Button
+import android.widget.TextView
 import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Ray
 import androidx.xr.runtime.math.Vector3
@@ -25,6 +27,10 @@ class MainActivityTest {
     private val controller = Robolectric.buildActivity(MainActivity::class.java)
     private val activity
         get() = controller.get()
+
+    private fun button(id: String) = activity.panel.findViewWithTag<Button>(id)
+
+    private fun message() = activity.panel.getChildAt(1) as TextView
 
     private fun items(): List<JSONObject> =
         activity.state.optJSONArray("items")?.let { all -> List(all.length(), all::getJSONObject) }
@@ -60,15 +66,15 @@ class MainActivityTest {
         await("位置が戻る") { lamp.getPose().translation.x in -0.001f..0.001f }
         assertEquals(0.9f, lamp.getPose().translation.y, 1e-4f)
         drag("e5", 0.05f, -0.6f)
-        await("断る") { activity.state.getString("message").isNotEmpty() }
+        await("断る") { message().text == "そこには置けません" }
         assertEquals(9, items()[3].getInt("col"))
-        activity.undo.performClick()
-        await("元に戻す") { items()[3].getInt("col") == 17 && activity.redo.isEnabled }
-        activity.catalog.getChildAt(3).performClick()
+        button("undo").performClick()
+        await("元に戻す") { items()[3].getInt("col") == 17 && button("redo").isEnabled }
+        button("lamp").performClick()
         await("足す") { items().size == 5 && activity.adapter.entity("e6") != null }
-        activity.turn.performClick()
+        button("turn").performClick()
         await("回す") { items()[4].getBoolean("turned") }
-        activity.remove.performClick()
+        button("remove").performClick()
         await("片づける") { items().size == 4 && activity.adapter.entity("e6") == null }
         controller.pause().stop().destroy()
         shadowOf(Looper.getMainLooper()).idle()

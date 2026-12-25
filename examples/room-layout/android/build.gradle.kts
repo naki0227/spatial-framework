@@ -38,6 +38,7 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
 dependencies {
     implementation(project(":"))
     implementation(project(":quickjs-host"))
+    implementation(project(":glance-android"))
     implementation("androidx.activity:activity:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime:2.10.0")
 

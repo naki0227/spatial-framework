@@ -11,22 +11,14 @@
       #panel h1 { margin: 0; font-size: 1.25rem; }
       #panel p { margin: 0; min-height: 1.5em; }
       button { font: inherit; padding: 6px 10px; justify-self: start; }
+      [aria-disabled="true"] { opacity: 0.45; }
     </style>
   </head>
   <body>
     <canvas id="view" aria-label="部屋の模型。家具をドラッグして並べる"></canvas>
     <div id="panel">
-      <h1>部屋の模様替え</h1>
+      <div id="controls"></div>
       <button type="button" id="enter" disabled>XRで開く</button>
-      <div id="catalog"></div>
-      <div>
-        <button type="button" id="turn" disabled>回す</button>
-        <button type="button" id="remove" disabled>片づける</button>
-      </div>
-      <div>
-        <button type="button" id="undo" disabled>元に戻す</button>
-        <button type="button" id="redo" disabled>やり直す</button>
-      </div>
       <p id="message" role="status"></p>
     </div>
     <script type="module" src="./src/main.ts"></script>

@@ -1,4 +1,5 @@
 import type { Color, Entity, Pose, Presentation, Quat } from "@spatial-framework/core";
+import { type GlanceSurface, GlanceView } from "@spatial-framework/glance";
 
 /** 部屋の模型。1マスは5 cmで、位置はマスの番号で持つ（重なりを誤差なく判定するため）。 */
 const CELL = 0.05;
@@ -112,10 +113,6 @@ function restore(saved: string | null): readonly Item[] | undefined {
 
 export interface RoomState {
   readonly items: readonly Item[];
-  readonly selected: Item | undefined;
-  readonly canUndo: boolean;
-  readonly canRedo: boolean;
-  readonly message: string;
   /** 次に開く時に渡す文字列 */
   readonly saved: string;
 }
@@ -130,8 +127,15 @@ export class Room {
   readonly #space: Presentation;
   readonly #entities = new Map<number, Entity>();
   readonly #onChange: (state: RoomState) => void;
+  readonly #view: GlanceView;
 
-  constructor(space: Presentation, saved: string | null, onChange: (state: RoomState) => void) {
+  constructor(
+    space: Presentation,
+    surface: GlanceSurface,
+    saved: string | null,
+    onChange: (state: RoomState) => void,
+  ) {
+    this.#view = new GlanceView(surface, (id) => this.#act(id));
     this.#history = [restore(saved) ?? INITIAL];
     this.#nextId = Math.max(-1, ...this.#items.map(({ id }) => id)) + 1;
     this.#space = space;
@@ -147,16 +151,16 @@ export class Room {
     return this.#history[this.#at] ?? [];
   }
 
-  undo(): void {
-    this.#go(this.#at - 1);
-  }
-
-  redo(): void {
-    this.#go(this.#at + 1);
-  }
-
-  add(kind: Item["kind"]): void {
+  #act(id: string): void {
     if (this.#busy) return;
+    if (id === "undo") this.#go(this.#at - 1);
+    else if (id === "redo") this.#go(this.#at + 1);
+    else if (id === "turn") this.#turn();
+    else if (id === "remove") this.#remove();
+    else this.#add(id as Item["kind"]);
+  }
+
+  #add(kind: Item["kind"]): void {
     const item = findSpace(this.#items, this.#nextId, kind);
     if (!item) {
       this.#tell("置く場所がありません");
@@ -167,14 +171,14 @@ export class Room {
     this.#commit([...this.#items, item]);
   }
 
-  remove(): void {
+  #remove(): void {
     const target = this.#target;
-    if (target && !this.#busy) this.#commit(this.#items.filter((item) => item !== target));
+    if (target) this.#commit(this.#items.filter((item) => item !== target));
   }
 
-  turn(): void {
+  #turn(): void {
     const target = this.#target;
-    if (!target || this.#busy) return;
+    if (!target) return;
     // 角を動かさない。中心で回すと、丸めのために少しずつずれていく
     const turned = inside({ ...target, turned: !target.turned });
     if (fits(this.#items, turned)) {
@@ -194,7 +198,7 @@ export class Room {
   }
 
   #go(to: number): void {
-    if (!this.#history[to] || this.#busy) return;
+    if (!this.#history[to]) return;
     this.#at = to;
     this.#sync("");
   }
@@ -249,13 +253,22 @@ export class Room {
   }
 
   #tell(message: string): void {
-    this.#onChange({
-      items: this.#items,
-      selected: this.#target,
-      canUndo: this.#at > 0,
-      canRedo: this.#at < this.#history.length - 1,
-      saved: save(this.#items),
-      message: message || (this.#target ? `選択中: ${catalog[this.#target.kind].label}` : ""),
+    const target = this.#target;
+    const adds = Object.entries(catalog).map(([id, { label }]) => ({
+      id,
+      label: `${label}を足す`,
+    }));
+    this.#view.show({
+      title: "部屋の模様替え",
+      detail: message || (target ? `選択中: ${catalog[target.kind].label}` : ""),
+      actions: [
+        ...adds,
+        { id: "turn", label: "回す", disabled: !target },
+        { id: "remove", label: "片づける", disabled: !target },
+        { id: "undo", label: "元に戻す", disabled: this.#at === 0 },
+        { id: "redo", label: "やり直す", disabled: this.#at === this.#history.length - 1 },
+      ],
     });
+    this.#onChange({ items: this.#items, saved: save(this.#items) });
   }
 }

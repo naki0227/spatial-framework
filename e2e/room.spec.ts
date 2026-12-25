@@ -53,7 +53,7 @@ test("家具を並べ替え、足して回し、元に戻せる。開き直し�
   expect(await lamp(page)).toEqual([9, 10]);
   await drag(page, onScreen(0, 1, -0.35), onScreen(0.05, 1, -0.6));
   expect(await lamp(page)).toEqual([9, 10]);
-  await expect(page.locator("#message")).toHaveText("そこには置けません");
+  await expect(page.locator("#controls p")).toHaveText("そこには置けません");
 
   await button(page, "棚を足す").click();
   await button(page, "回す").click();
@@ -97,6 +97,25 @@ test("ページの配置のままXRで開き、XRで動かした配置でペー�
   await hand(0.4, 1.3, -0.35, 1);
   await hand(0.4, 1.3, -0.35, 0);
   expect(await lamp(page)).toEqual([17, 10]);
+
+  // 没入中の板。幅0.8m、下の辺の中央が (0, 1.25, -1)、4列2行（adapters/web/src/panel.ts）
+  const press = async (column: number, row: number) => {
+    const [x, y, z] = [-0.282 + column * 0.188, 1.338 + (1 - row) * 0.096, 0];
+    await hand(x, y, z, 0);
+    await hand(x, y, z, 1);
+    await hand(x, y, z, 0);
+  };
+  await press(2, 0); // 棚を足す
+  await press(0, 1); // 回す
+  expect((await items(page))[4]).toMatchObject({ turned: true });
+  await press(3, 0); // ランプを足す
+  expect(await items(page)).toHaveLength(6);
+  await press(1, 1); // 片づける
+  expect(await items(page)).toHaveLength(5);
+  await press(2, 1); // 元に戻す
+  expect(await items(page)).toHaveLength(6);
+  await press(3, 1); // やり直す
+  expect(await items(page)).toHaveLength(5);
   await page.evaluate(() => window.device.activeSession?.end());
   await expect(page.locator("body")).toHaveAttribute("data-space", "bounded");
   expect(await lamp(page)).toEqual([17, 10]);
