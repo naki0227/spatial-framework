@@ -18,7 +18,7 @@ internal suspend fun Session.enterFullSpace(): Boolean =
  * 焦点がない間の要求は黙って無視されるので、焦点が来るたびに求める。
  *
  * OSの起動直後は、もう一度求めても入れなくなることがある。いったんホームへ戻すと入れる
- * （エミュレータで8回中8回。実験09）。
+ * （エミュレータで9回中9回。実験09）。
  */
 internal suspend fun reachFullSpace(
     entered: () -> Boolean,
@@ -60,7 +60,7 @@ private fun Session.inFullSpace() =
 /** 焦点がある間だけ数える。入り直しを2回試せる長さ。 */
 private const val FULL_SPACE_TIMEOUT_MS = 30_000L
 
-/** 普段は遅くても12秒ほどで入れた（エミュレータの77回）。早すぎても、入り直すだけで済む。 */
+/** 普段は遅くても12秒ほどで入れた（エミュレータの91回）。早すぎても、入り直すだけで済む。 */
 internal const val STUCK_MS = 10_000L
 
 internal const val HOME_MS = 3_000L
