@@ -1,6 +1,5 @@
 package io.github.naki0227.spatial.scenecore
 
-import android.app.Activity
 import android.graphics.Color
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -133,14 +132,13 @@ class SceneCoreAdapter(
 
     /**
      * 開くのは前面にいる時だけ。焦点がない間の要求は黙って無視されるので、焦点が来るたびに求め、
-     * 時間も焦点がある間だけ数える。OSの起動直後は、前面に出てから焦点が来るまで
-     * 何十秒もかかることがある（実験05）。
+     * 時間も焦点がある間だけ数える。
      */
     private suspend fun reachFullSpace(): Boolean =
-        whileInFront(::focused, FULL_SPACE_TIMEOUT_MS) {
+        whileInFront(session::focused, FULL_SPACE_TIMEOUT_MS) {
             var asked = false
             while (!resumed() || !granted()) {
-                val now = focused()
+                val now = session.focused()
                 if (now && !asked) session.scene.requestFullSpace()
                 asked = now
                 delay(TICK_MS)
@@ -149,8 +147,6 @@ class SceneCoreAdapter(
         } ?: (resumed() && granted())
 
     private fun resumed() = owner.lifecycle.currentState == Lifecycle.State.RESUMED
-
-    private fun focused() = resumed() && (session.context as Activity).hasWindowFocus()
 
     private fun close(detach: Boolean) {
         val id = presentation ?: return

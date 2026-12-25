@@ -1,5 +1,6 @@
 package io.github.naki0227.spatial.scenecore
 
+import android.app.Activity
 import android.content.pm.PackageManager
 import androidx.lifecycle.Lifecycle
 import androidx.xr.arcore.Plane
@@ -45,7 +46,7 @@ private suspend fun floorHeight(session: Session, timeoutMs: Long): Float? {
     val before = session.config.planeTracking
     val started = session.trackPlanes(PlaneTrackingMode.HORIZONTAL_AND_VERTICAL)
     try {
-        return whileInFront(session::resumed, timeoutMs) {
+        return whileInFront(session::focused, timeoutMs) {
             if (started.await()) session.waitForFloor() else null
         }
     } finally {
@@ -82,8 +83,12 @@ private suspend fun Session.waitForFloor(): Float {
     )
 }
 
-/** 裏にいる間は、端末の更新が止まる。 */
-private fun Session.resumed() = lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED
+/**
+ * 前面にいて、焦点もある。裏にいる間は端末の更新が止まり、焦点がない間はOSに求めても無視される。
+ * OSの起動直後は、前面に出てから焦点が来るまで何十秒もかかることがある（実験05）。
+ */
+internal fun Session.focused() =
+    lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED && (context as Activity).hasWindowFocus()
 
 /** [inFront]の間だけ時間を数えて、[work]を待つ。時間切れならnull。 */
 internal suspend fun <T> whileInFront(inFront: () -> Boolean, timeoutMs: Long, work: suspend () -> T): T? =
