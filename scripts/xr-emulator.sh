@@ -68,6 +68,9 @@ done
 echo "起動まで$((SECONDS - START))秒"
 adb shell getprop ro.build.fingerprint
 adb shell pm list features | grep -i xr || true
+# 比べるために、起動前の画面も撮る
+sleep 15
+adb exec-out screencap -p >"$OUT/1-before.png"
 adb install -r "$APK"
 adb shell am start -W -n "$APP/.MainActivity"
 for _ in $(seq 30); do
@@ -77,11 +80,8 @@ done
 cat "$OUT/state.txt"
 sleep 20 # 描画が落ち着くまで
 adb shell pidof "$APP"
-# screencapは2Dの画面しか写さない。目に見える絵は、エミュレータ側から撮る
-adb emu screenrecord screenshot "$PWD/$OUT" || true
-adb shell dumpsys SurfaceFlinger --display-id || true
-for id in $(adb shell dumpsys SurfaceFlinger --display-id | grep -oE "^Display [0-9]+" | cut -d' ' -f2); do
-  adb exec-out screencap -p -d "$id" >"$OUT/display-$id.png" || true
-done
+adb exec-out screencap -p >"$OUT/2-app.png"
+adb emu screenrecord screenshot "$PWD/$OUT/3-emulator.png" || true
+adb logcat -d -s BoxCarry:V | tee "$OUT/state.txt"
 grep -q "state: idle" "$OUT/state.txt"
 echo "起動して、JSのアプリが動いた"
