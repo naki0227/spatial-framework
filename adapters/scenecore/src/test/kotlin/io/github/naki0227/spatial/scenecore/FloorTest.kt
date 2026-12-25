@@ -30,4 +30,13 @@ class FloorTest {
         assertEquals(-1.4f, found, 1e-4f)
         assertEquals(5, asked)
     }
+
+    /** 起動の途中に届いた。そのまま使うと、置いた物がすべて消える。 */
+    @Test
+    fun `座標が数でない間は待つ`() = runBlocking {
+        var asked = 0
+        val broken = Pose(Vector3(Float.NaN, Float.NaN, Float.NaN))
+        val found = waitForFloor({ listOf(floor(0f, 1f)) }) { if (++asked < 3) broken else origin }
+        assertEquals(-1.4f, found, 1e-4f)
+    }
 }

@@ -107,13 +107,17 @@ internal class Floor(val center: Pose, val area: Float)
 /**
  * 見つかった床のうち、一番広いものの高さ。`origin`は、床の座標の原点をActivitySpaceから見た位置。
  * `origin`は、OSから届くまで初期値（原点そのもの）のままなので、その間は待つ。
+ * 起動の途中には、数でない値（NaN）が届くこともある（実験09）。
  * AnchorSpaceで固定する方法は、固定できたと知らせた直後に、同じ理由で高さ0を返すので使わない。
  */
 internal suspend fun waitForFloor(floors: () -> List<Floor>, origin: () -> Pose): Float {
     while (true) {
         val floor = floors().maxByOrNull(Floor::area)
         val from = origin()
-        if (floor != null && from != Pose.Identity) return from.compose(floor.center).translation.y
+        if (floor != null && from != Pose.Identity) {
+            val height = from.compose(floor.center).translation.y
+            if (height.isFinite()) return height
+        }
         delay(TICK_MS)
     }
 }
