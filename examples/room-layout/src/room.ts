@@ -53,12 +53,15 @@ const overlap = (a: Item, b: Item): boolean =>
 
 export interface RoomState {
   readonly items: readonly Item[];
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
   readonly message: string;
 }
 
 /** 家具を床の上で動かして並べる。どの環境でも同じコードが動く。 */
 export class Room {
-  #items = INITIAL;
+  #history: (readonly Item[])[] = [INITIAL];
+  #at = 0;
   readonly #space: Presentation;
   readonly #entities = new Map<number, Entity>();
   readonly #onChange: (state: RoomState) => void;
@@ -72,6 +75,30 @@ export class Room {
     );
     for (const item of this.#items) this.#show(item);
     this.#tell("");
+  }
+
+  get #items(): readonly Item[] {
+    return this.#history[this.#at] ?? [];
+  }
+
+  undo(): void {
+    this.#go(this.#at - 1);
+  }
+
+  redo(): void {
+    this.#go(this.#at + 1);
+  }
+
+  #go(to: number): void {
+    // 掴んでいる間は、アダプターが物を動かしている
+    if (!this.#history[to] || [...this.#entities.values()].some(({ held }) => held)) return;
+    this.#at = to;
+    for (const item of this.#items) this.#entities.get(item.id)?.place(poseOf(item));
+    this.#tell("");
+  }
+
+  #commit(items: readonly Item[]): void {
+    this.#history = [...this.#history.slice(0, ++this.#at), items];
   }
 
   #show(item: Item): void {
@@ -91,12 +118,19 @@ export class Room {
     if (!entity?.alive || !before) return;
     const after = interrupted ? before : snap(before, entity.pose);
     const free = !this.#items.some((item) => item.id !== id && overlap(item, after));
-    if (free) this.#items = this.#items.map((item) => (item.id === id ? after : item));
+    if (free && (after.col !== before.col || after.row !== before.row)) {
+      this.#commit(this.#items.map((item) => (item.id === id ? after : item)));
+    }
     entity.place(poseOf(free ? after : before));
     this.#tell(free ? "" : "そこには置けません");
   }
 
   #tell(message: string): void {
-    this.#onChange({ items: this.#items, message });
+    this.#onChange({
+      items: this.#items,
+      canUndo: this.#at > 0,
+      canRedo: this.#at < this.#history.length - 1,
+      message,
+    });
   }
 }

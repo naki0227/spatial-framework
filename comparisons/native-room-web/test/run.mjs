@@ -62,6 +62,12 @@ await page.evaluate(() =>
 await page.mouse.up();
 assert.deepEqual(await cell(3), [9, 10]);
 
+// 元に戻す・やり直す
+await page.click("#undo");
+assert.deepEqual(await cell(3), [17, 0]);
+await page.click("#redo");
+assert.deepEqual(await cell(3), [9, 10]);
+
 // WebXR: コントローラーで動かす
 await page.waitForFunction(() => document.querySelector("#XRButton")?.textContent === "START XR");
 await page.click("#XRButton");

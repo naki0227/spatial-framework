@@ -5,6 +5,8 @@ import { Room } from "./room.ts";
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const message = get("message");
 const enter = get<HTMLButtonElement>("enter");
+const undo = get<HTMLButtonElement>("undo");
+const redo = get<HTMLButtonElement>("redo");
 
 const adapter = new WebAdapter({
   canvas: get<HTMLCanvasElement>("view"),
@@ -18,10 +20,14 @@ const world = new World(adapter, (d) => {
 async function show(kind: PresentationKind): Promise<void> {
   const space = await world.open(kind);
   document.body.dataset.space = kind;
-  new Room(space, (state) => {
+  const room = new Room(space, (state) => {
+    undo.disabled = !state.canUndo;
+    redo.disabled = !state.canRedo;
     message.textContent = state.message;
     document.body.dataset.layout = JSON.stringify(state.items);
   });
+  undo.onclick = () => room.undo();
+  redo.onclick = () => room.redo();
   leave = () => {
     delete space.onState;
     return space.close();

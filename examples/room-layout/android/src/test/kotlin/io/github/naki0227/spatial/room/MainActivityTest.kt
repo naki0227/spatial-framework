@@ -62,6 +62,8 @@ class MainActivityTest {
         drag("e5", 0.05f, -0.6f)
         await("断る") { activity.state.getString("message").isNotEmpty() }
         assertEquals(9, items()[3].getInt("col"))
+        activity.undo.performClick()
+        await("元に戻す") { items()[3].getInt("col") == 17 && activity.redo.isEnabled }
         controller.pause().stop().destroy()
         shadowOf(Looper.getMainLooper()).idle()
     }

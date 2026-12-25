@@ -66,6 +66,17 @@ class RoomActivityTest {
     }
 
     @Test
+    fun `元に戻し、やり直す`() {
+        drag(3, 0.012f, -0.34f)
+        activity.undo.performClick()
+        assertEquals(17 to 0, cell(3))
+        assertEquals(0.4f, activity.furniture.getValue(3).position.x, 1e-5f)
+        activity.redo.performClick()
+        assertEquals(9 to 10, cell(3))
+        assertEquals(false, activity.redo.isEnabled)
+    }
+
+    @Test
     fun `pauseすると元へ戻る`() {
         grab(3).triggerOnMoveUpdate(ray, Pose(Vector3(0f, 1f, -0.34f)), Vector3.One)
         idle()

@@ -2,6 +2,8 @@ package compare.room
 
 import android.graphics.Color
 import android.os.Bundle
+import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
@@ -15,11 +17,19 @@ import androidx.xr.scenecore.scene
 import kotlinx.coroutines.launch
 
 class RoomActivity : ComponentActivity() {
-    internal var items = INITIAL
-        private set
+    private var history = listOf(INITIAL)
+    private var at = 0
+    internal val items
+        get() = history[at]
 
     internal val furniture = mutableMapOf<Int, Furniture>()
     internal lateinit var message: TextView
+        private set
+
+    internal lateinit var undo: Button
+        private set
+
+    internal lateinit var redo: Button
         private set
 
     private lateinit var session: Session
@@ -30,8 +40,17 @@ class RoomActivity : ComponentActivity() {
         message = TextView(this)
         message.textSize = 32f
         message.setTextColor(Color.BLACK)
-        message.setBackgroundColor(Color.WHITE)
-        setContentView(message)
+        val buttons = LinearLayout(this)
+        undo = button("元に戻す") { go(at - 1) }
+        redo = button("やり直す") { go(at + 1) }
+        buttons.addView(undo)
+        buttons.addView(redo)
+        val panel = LinearLayout(this)
+        panel.orientation = LinearLayout.VERTICAL
+        panel.setBackgroundColor(Color.WHITE)
+        panel.addView(message)
+        panel.addView(buttons)
+        setContentView(panel)
         lifecycleScope.launch {
             val result = Session.create(this@RoomActivity, lifecycleOwner = this@RoomActivity)
             if (result is SessionCreateSuccess) {
@@ -42,6 +61,13 @@ class RoomActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun button(label: String, action: () -> Unit) =
+        Button(this).apply {
+            text = label
+            isEnabled = false
+            setOnClickListener { action() }
+        }
 
     // pauseになっても、SceneCoreは掴みの終了を知らせない
     override fun onPause() {
@@ -59,6 +85,7 @@ class RoomActivity : ComponentActivity() {
         root = Entity.create(session, "room", origin, scene.activitySpace)
         loadModel(session, "floor.glb", Vector3(0f, FLOOR - 0.01f, -0.6f), root)
         for (item in items) show(item)
+        tell("")
     }
 
     private suspend fun show(item: Item) {
@@ -66,14 +93,32 @@ class RoomActivity : ComponentActivity() {
         furniture[item.id] = Furniture(session, model) { completed -> dropped(item.id, completed) }
     }
 
+    private fun commit(next: List<Item>) {
+        history = history.take(++at) + listOf(next)
+    }
+
+    private fun go(to: Int) {
+        // 掴んでいる物の位置を、横から変えない
+        if (to !in history.indices || furniture.values.any { it.held }) return
+        at = to
+        for (item in items) furniture.getValue(item.id).position = item.position
+        tell("")
+    }
+
+    private fun tell(text: String) {
+        message.text = text
+        undo.isEnabled = at > 0
+        redo.isEnabled = at < history.lastIndex
+    }
+
     private fun dropped(id: Int, completed: Boolean) {
         val moved = furniture.getValue(id)
         val before = items.first { it.id == id }
         val after = if (completed) before.snap(moved.position) else before
         val free = items.fits(after)
-        if (free) items = items.map { if (it.id == id) after else it }
+        if (free && after != before) commit(items.map { if (it.id == id) after else it })
         moved.position = (if (free) after else before).position
-        message.text = if (free) "" else "そこには置けません"
+        tell(if (free) "" else "そこには置けません")
     }
 
     private companion object {

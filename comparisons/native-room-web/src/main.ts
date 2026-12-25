@@ -22,6 +22,8 @@ import { catalog, FLOOR, fits, INITIAL, type Item, positionOf, ROOM, sizeOf, sna
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const message = document.querySelector<HTMLElement>("#message")!;
+const undo = document.querySelector<HTMLButtonElement>("#undo")!;
+const redo = document.querySelector<HTMLButtonElement>("#redo")!;
 
 const renderer = new WebGLRenderer({ canvas, antialias: true });
 const camera = new PerspectiveCamera(50, 1, 0.01, 100);
@@ -40,7 +42,9 @@ function addBox(size: readonly [number, number, number], color: string, position
 addBox([ROOM[0], 0.02, ROOM[1]], "#d9d2c5", [0, FLOOR - 0.01, -0.6]);
 
 // 状態
-let items = INITIAL;
+let history = [INITIAL];
+let at = 0;
+const current = () => history[at];
 const meshes = new Map<number, Mesh>();
 const furniture: Mesh[] = [];
 let held: Mesh | undefined;
@@ -54,18 +58,36 @@ function show(item: Item) {
 
 function tell(text: string) {
   message.textContent = text;
-  document.body.dataset.layout = JSON.stringify(items);
+  document.body.dataset.layout = JSON.stringify(current());
+  undo.disabled = at === 0;
+  redo.disabled = at === history.length - 1;
 }
+
+function commit(items: readonly Item[]) {
+  history = [...history.slice(0, ++at), items];
+}
+
+function go(to: number) {
+  // 掴んでいる物の位置を、横から変えない
+  if (!history[to] || held) return;
+  at = to;
+  for (const item of current()) meshes.get(item.id)!.position.set(...positionOf(item));
+  tell("");
+}
+undo.onclick = () => go(at - 1);
+redo.onclick = () => go(at + 1);
 
 function letGo(completed: boolean) {
   if (!held) return;
   const mesh = held;
   held = undefined;
   holder = undefined;
-  const before = items.find(({ id }) => id === mesh.userData.item)!;
+  const before = current().find(({ id }) => id === mesh.userData.item)!;
   const after = completed ? snap(before, mesh.position.x, mesh.position.z) : before;
-  const free = fits(items, after);
-  if (free) items = items.map((item) => (item.id === after.id ? after : item));
+  const free = fits(current(), after);
+  if (free && (after.col !== before.col || after.row !== before.row)) {
+    commit(current().map((item) => (item.id === after.id ? after : item)));
+  }
   mesh.position.set(...positionOf(free ? after : before));
   tell(free ? "" : "そこには置けません");
 }
@@ -154,7 +176,7 @@ function resetView() {
 }
 addEventListener("resize", resetView);
 
-for (const item of items) show(item);
+for (const item of current()) show(item);
 tell("");
 resetView();
 renderer.setAnimationLoop(() => {

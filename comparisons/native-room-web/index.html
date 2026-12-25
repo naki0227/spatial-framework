@@ -17,6 +17,10 @@
     <canvas id="view" aria-label="部屋の模型。家具をドラッグして並べる"></canvas>
     <div id="panel">
       <h1>部屋の模様替え</h1>
+      <div>
+        <button type="button" id="undo" disabled>元に戻す</button>
+        <button type="button" id="redo" disabled>やり直す</button>
+      </div>
       <p id="message" role="status"></p>
     </div>
     <script type="module" src="./src/main.ts"></script>

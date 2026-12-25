@@ -22,7 +22,9 @@ class Furniture(
     internal val model: GltfModelEntity,
     private val onEnd: (completed: Boolean) -> Unit,
 ) {
-    private var held = false
+    var held = false
+        private set
+
     private var movable: MovableComponent? = null
 
     var position: Vector3
