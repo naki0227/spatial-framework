@@ -13,7 +13,9 @@ import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.FloatSize2d
 import androidx.xr.runtime.math.Vector3
 import androidx.xr.scenecore.scene
+import io.github.naki0227.spatial.quickjs.ScriptHost
 import io.github.naki0227.spatial.scenecore.SceneCoreAdapter
+import io.github.naki0227.spatial.scenecore.inFront
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -50,29 +52,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun start(session: Session) {
-        val origin = inFront(session)
+        val origin = inFront(session, CONTENT)
+        val scene = session.scene
+        scene.keyEntity = null // OSがパネルを物の位置へ動かさないようにする
+        scene.mainPanelEntity.size = FloatSize2d(0.6f, 0.2f)
+        scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.4f, -0.9f))))
+        scene.addSpatialVisibilityChangedListener { show("visibility", it.toString()) }
         val host = ScriptHost(lifecycleScope, onPost = { adapter.receive(it) }, onReport = ::show)
         adapter = SceneCoreAdapter(session, this, origin, host::receive)
         host.run(assets.open("app.js").bufferedReader().use { it.readText() })
         val rule = JSONObject.quote(intent.getStringExtra("rule") ?: "free")
         host.run("start(${SceneCoreAdapter.INFO}, $rule)")
-    }
-
-    /**
-     * 物を並べた範囲の中心を、OSが勧める場所に合わせ、状態のパネルをその奥の上に置く。
-     * 床の高さを知る手段はまだないので、机は実際の床と合わない。
-     */
-    private fun inFront(session: Session): Pose {
-        val scene = session.scene
-        val center = scene.activitySpace.recommendedContentBoxInFullSpace.center
-        val origin = Pose(center - CONTENT)
-        val panel = scene.mainPanelEntity
-        scene.keyEntity = null // OSがパネルを物の位置へ動かさないようにする
-        panel.size = FloatSize2d(0.6f, 0.2f)
-        panel.setPose(origin.compose(Pose(Vector3(0f, 1.4f, -0.9f))))
-        scene.addSpatialVisibilityChangedListener { show("visibility", it.toString()) }
-        Log.i("BoxCarry", "origin: ${origin.translation}")
-        return origin
     }
 
     private fun show(kind: String, text: String) {

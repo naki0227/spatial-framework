@@ -1,4 +1,4 @@
-package io.github.naki0227.spatial.boxcarry
+package io.github.naki0227.spatial.quickjs
 
 import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.binding.function
