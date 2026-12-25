@@ -122,7 +122,7 @@ class SceneCoreAdapter(
         presentation = id
         if (!reachFullSpace()) {
             presentation = null
-            return "Full Space was not granted. The activity needs focus."
+            return "Could not enter Full Space. The activity needs focus."
         }
         root = Entity.create(session, id, origin, session.scene.activitySpace)
         shown = "interactive"
@@ -139,14 +139,20 @@ class SceneCoreAdapter(
     private suspend fun reachFullSpace(): Boolean =
         whileInFront(::focused, FULL_SPACE_TIMEOUT_MS) {
             var asked = false
-            while (!resumed() || !granted()) {
+            while (!entered()) {
                 val now = focused()
                 if (now && !asked) session.scene.requestFullSpace()
                 asked = now
                 delay(TICK_MS)
             }
             true
-        } ?: (resumed() && granted())
+        } ?: entered()
+
+    /**
+     * 3Dを出せるという知らせだけでは足りない。OSの起動直後は、そう言いながら窓と同じ小さい枠に
+     * 閉じ込めたままで、何も映らないことがある（実験09）。Full Spaceでは枠がなくなる。
+     */
+    private fun entered() = resumed() && granted() && session.scene.activitySpace.bounds.width.isInfinite()
 
     private fun resumed() = owner.lifecycle.currentState == Lifecycle.State.RESUMED
 
