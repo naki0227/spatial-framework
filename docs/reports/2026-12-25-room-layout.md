@@ -12,7 +12,7 @@
 | `adapters/quickjs-host` | AndroidでJSを動かす部品を、2つのアプリで共有 |
 | `scripts/count-room.mjs` | 段階ごとの行数を数え直す |
 
-設計の理由は[実験06](../experiments/06-room-layout.md)、[実験07](../experiments/07-shared-buttons.md)、[ADR 0010](../adr/0010-shared-panel.md)（承認待ち）。
+設計の理由は[実験06](../experiments/06-room-layout.md)、[実験07](../experiments/07-shared-buttons.md)、[ADR 0010](../adr/0010-shared-panel.md)（承認済み）。
 
 ## 確認（手元）
 | コマンド | 結果 |
