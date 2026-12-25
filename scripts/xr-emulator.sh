@@ -80,8 +80,8 @@ done
 cat "$OUT/state.txt"
 sleep 20 # 描画が落ち着くまで
 adb shell pidof "$APP"
-adb exec-out screencap -p >"$OUT/2-app.png"
-adb emu screenrecord screenshot "$PWD/$OUT/3-emulator.png" || true
+# adbのscreencapには立体が写らず真っ黒になるので、エミュレータ側から撮る
+adb emu screenrecord screenshot "$PWD/$OUT/2-app.png" || true
 adb logcat -d -s BoxCarry:V | tee "$OUT/state.txt"
 grep -q "state: idle" "$OUT/state.txt"
 echo "起動して、JSのアプリが動いた"
