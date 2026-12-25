@@ -70,7 +70,13 @@ class MainActivity : ComponentActivity() {
         scene.mainPanelEntity.setScale(1f) // OSが起動時に1.75倍にすることがある（実験05）
         Log.i("RoomLayout", "panel scale: $before -> ${scene.mainPanelEntity.getScale()}") // 調査用
         lifecycleScope.launch { // 調査用
-            kotlinx.coroutines.delay(6_000)
+            var last = ""
+            repeat(300) {
+                val now = "${lifecycle.currentState} focus=${hasWindowFocus()} can=${scene.spatialCapabilities}"
+                if (now != last) Log.i("RoomLayout", "front: $now")
+                last = now
+                kotlinx.coroutines.delay(200)
+            }
             Log.i("RoomLayout", "panel scale later: ${scene.mainPanelEntity.getScale()}")
         }
         scene.mainPanelEntity.size = FloatSize2d(0.8f, 0.35f)

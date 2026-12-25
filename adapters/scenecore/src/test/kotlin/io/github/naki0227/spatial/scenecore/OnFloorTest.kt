@@ -22,6 +22,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -94,19 +95,31 @@ class OnFloorTest {
         assertEquals(PlaneTrackingMode.DISABLED, session.config.planeTracking)
     }
 
-    /** 更新の終わりを待って一時停止の処理が並んでいる所へ、設定を戻す処理が来る。 */
     @Test
-    fun `探している間にホームへ移っても、固まらない`() = whileUpdating {
+    fun `裏に回っている間は、探す時間に数えない`() = whileUpdating {
         perception.addTrackables(table)
         open()
         val found = search()
         idle(5)
         controller.pause()
-        shadowOf(Looper.getMainLooper()).idle()
-        shadowOf(Looper.getMainLooper()).idleFor(3, TimeUnit.SECONDS)
+        idle(60)
+        assertFalse(found.isCompleted)
         controller.resume()
         idle(60)
         assertTrue(found.isCompleted)
-        assertEquals(PlaneTrackingMode.DISABLED, session.config.planeTracking)
+    }
+
+    /** 端末の更新が止まると、設定の切り替えは終わらない。画面まで止めてはいけない。 */
+    @Test
+    fun `設定の切り替えが終わらなくても、固まらずにnullを返す`() {
+        perception.addTrackables(table)
+        open()
+        val main = Thread.currentThread()
+        val watchdog = thread { runCatching { Thread.sleep(15_000) }.onSuccess { main.interrupt() } }
+        val found = search()
+        idle(60)
+        watchdog.interrupt()
+        assertTrue(found.isCompleted)
+        assertEquals(null, runBlocking { found.await() })
     }
 }

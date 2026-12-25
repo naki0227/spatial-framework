@@ -115,7 +115,7 @@ for run in 1 2 3; do
   done
   adb shell pidof "$APP"
   adb logcat -d -s "$TAG":V | cut -c1-600 | tee "$OUT/state.txt"
-  grep -q "$READY" "$OUT/state.txt"
+  grep -q "$READY" "$OUT/state.txt" || echo "$run回目: 開かなかった（調査用に続ける）"
   # 空間の状態と、画面が作り直された理由
   adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "$APP|Subspace" | cut -c1-700 || true
 done
@@ -135,7 +135,8 @@ if [ "$TAG" = RoomLayout ]; then
       echo "試行$n: $WAIT秒でホームへ → 開いた"
     else
       echo "試行$n: $WAIT秒でホームへ → 開かない"
-      adb logcat -d -s "$TAG":V | tail -3
+      adb logcat -d -s "$TAG":V | cut -c1-260 | tail -25
+      adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -4 || true
       adb shell dumpsys activity activities | grep -E "topResumedActivity|ResumedActivity:" | head -4 || true
       stacks
       FROZEN=$((FROZEN + 1))
