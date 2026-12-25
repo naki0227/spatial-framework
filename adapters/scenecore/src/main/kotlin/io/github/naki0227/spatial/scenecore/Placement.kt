@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** 床を探すのに要る許可。アプリがmanifestに書き、利用者に求める。 */
@@ -64,7 +65,10 @@ private fun Session.trackPlanes(mode: PlaneTrackingMode, after: Job? = null): De
     CoroutineScope(Dispatchers.IO).async {
         after?.join()
         try {
-            configure(Config.Builder(config).setPlaneTracking(mode).build()) is SessionConfigureSuccess
+            android.util.Log.i("RoomLayout", "probe: configure $mode begin")
+            val result = configure(Config.Builder(config).setPlaneTracking(mode).build())
+            android.util.Log.i("RoomLayout", "probe: configure $mode end ${result::class.simpleName}")
+            result is SessionConfigureSuccess
         } catch (_: IllegalStateException) {
             false // 待つ間に、Sessionが破棄された
         }
@@ -72,6 +76,17 @@ private fun Session.trackPlanes(mode: PlaneTrackingMode, after: Job? = null): De
 
 private suspend fun Session.waitForFloor(): Float {
     val planes = Plane.subscribe(this)
+    var last = ""
+    CoroutineScope(Dispatchers.Main).launch {
+        repeat(240) {
+            val now = planes.value.map { it.state.value }.groupingBy { "${it.label}/${it.trackingState}" }.eachCount()
+            val origin = scene.perceptionSpace.transformPoseTo(Pose.Identity, scene.activitySpace).translation
+            val text = "focus=${focused()} planes=$now origin=$origin"
+            if (text != last) android.util.Log.i("RoomLayout", "probe: $text")
+            last = text
+            delay(250)
+        }
+    }
     return waitForFloor(
         floors = {
             planes.value

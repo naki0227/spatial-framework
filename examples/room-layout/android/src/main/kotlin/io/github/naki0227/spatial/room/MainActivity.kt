@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
                     ask.launch(FLOOR_PERMISSION)
                     answered.await()
                 }
-                val floor = onFloor(session, CONTENT)
+                val floor = onFloor(session, CONTENT, timeoutMs = 45_000)
                 Log.i("RoomLayout", "floor: ${floor?.translation}")
                 start(session, floor ?: inFront(session, CONTENT))
             }
