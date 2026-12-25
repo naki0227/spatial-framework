@@ -44,6 +44,8 @@
 3. 画面は `adb emu screenrecord screenshot` で撮る。`adb exec-out screencap` には立体が写らない。
 4. 起動完了の合図の後も、OSの準備が続く。1回目の起動では何も映らないことがあったので、3回起動して最後で判定する。
 
+エミュレータ本体が、部屋アプリの1回目の起動中に落ちたことが1回ある（2026-12-25、`Segmentation fault`）。同じコミットのやり直しでは通った。原因は調べていない。試験が落ちたら、アプリを疑う前に、ログにこの行がないかを見る。
+
 ## 手の動かし方
 Android Studioの画面がなくても、エミュレータの外部操作（gRPC）で手を動かせる。`emulator/lib/emulator_controller.proto` の `xr_hand_event` に、画面の座標と押したかどうかを送る（`scripts/xr-hand.py`）。`adb emu event mouse` では、物の上を押したかを確かめられておらず、使えるかは不明。
 
