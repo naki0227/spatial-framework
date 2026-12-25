@@ -21,6 +21,7 @@ import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.binding.function
 import java.io.File
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -315,9 +316,25 @@ class BoxCarryTest {
         start("free")
         assertEquals(emptyList<String>(), states)
         controller.resume()
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
         settle()
         assertEquals(listOf("idle"), states)
         assertEquals(emptyList<String>(), diagnostics)
+    }
+
+    /** 起動直後のOSは、前面に出してから焦点を渡すまで、何十秒もかかることがある。 */
+    @Test
+    fun `前面にいても焦点がない間は開かずに待ち、焦点が来ると開く`() {
+        session.scene.requestHomeSpace()
+        controller.windowFocusChanged(false)
+        start("free")
+        shadowOf(Looper.getMainLooper()).idleFor(30, TimeUnit.SECONDS)
+        assertEquals(emptyList<String>(), states)
+        assertEquals(emptyList<String>(), diagnostics)
+        controller.windowFocusChanged(true)
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        settle()
+        assertEquals(listOf("idle"), states)
     }
 
     @Test

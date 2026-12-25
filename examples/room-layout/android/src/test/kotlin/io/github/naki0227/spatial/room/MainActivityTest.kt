@@ -11,6 +11,7 @@ import androidx.xr.scenecore.MovableComponent
 import androidx.xr.scenecore.testing.MovableComponentTester
 import androidx.xr.scenecore.testing.SceneCoreTestRule
 import io.github.naki0227.spatial.scenecore.FLOOR_PERMISSION
+import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,7 +43,7 @@ class MainActivityTest {
     private fun await(what: String, condition: () -> Boolean) {
         val deadline = System.nanoTime() + 10_000_000_000
         while (!condition() && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
+            shadowOf(Looper.getMainLooper()).idleFor(20, TimeUnit.MILLISECONDS)
             Thread.sleep(10)
         }
         assertTrue("$what: ${activity.state}", condition())

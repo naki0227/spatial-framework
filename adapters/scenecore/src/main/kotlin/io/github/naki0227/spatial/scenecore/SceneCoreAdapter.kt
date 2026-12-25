@@ -1,5 +1,6 @@
 package io.github.naki0227.spatial.scenecore
 
+import android.app.Activity
 import android.graphics.Color
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -24,15 +25,11 @@ import androidx.xr.scenecore.SpatialCapability
 import androidx.xr.scenecore.scene
 import java.nio.file.Paths
 import java.util.function.Consumer
-import kotlin.coroutines.resume
 import kotlin.math.pow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -134,30 +131,26 @@ class SceneCoreAdapter(
         return null
     }
 
-    /** 前面にいない間の要求は黙って無視されるので、前面にいる間だけ求めて、時間を数える。 */
-    private suspend fun reachFullSpace(): Boolean {
-        while (true) {
-            owner.lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
-            if (waitFor(FULL_SPACE_TIMEOUT_MS, ::granted) { enterFullSpace() }) return true
-            if (owner.lifecycle.currentState == Lifecycle.State.RESUMED) return false
-        }
-    }
-
-    private suspend fun enterFullSpace() = suspendCancellableCoroutine { waiting ->
-        val scene = session.scene
-        val listener =
-            object : Consumer<Set<SpatialCapability>> {
-                override fun accept(now: Set<SpatialCapability>) {
-                    if (!granted() || !waiting.isActive) return
-                    scene.removeSpatialCapabilitiesChangedListener(this)
-                    waiting.resume(Unit)
-                }
+    /**
+     * 開くのは前面にいる時だけ。焦点がない間の要求は黙って無視されるので、焦点が来るたびに求め、
+     * 時間も焦点がある間だけ数える。OSの起動直後は、前面に出てから焦点が来るまで
+     * 何十秒もかかることがある（実験05）。
+     */
+    private suspend fun reachFullSpace(): Boolean =
+        whileInFront(::focused, FULL_SPACE_TIMEOUT_MS) {
+            var asked = false
+            while (!resumed() || !granted()) {
+                val now = focused()
+                if (now && !asked) session.scene.requestFullSpace()
+                asked = now
+                delay(TICK_MS)
             }
-        scene.addSpatialCapabilitiesChangedListener(listener)
-        waiting.invokeOnCancellation { scene.removeSpatialCapabilitiesChangedListener(listener) }
-        scene.requestFullSpace()
-        listener.accept(emptySet())
-    }
+            true
+        } ?: (resumed() && granted())
+
+    private fun resumed() = owner.lifecycle.currentState == Lifecycle.State.RESUMED
+
+    private fun focused() = resumed() && (session.context as Activity).hasWindowFocus()
 
     private fun close(detach: Boolean) {
         val id = presentation ?: return
@@ -473,13 +466,3 @@ private fun linear(hex: String): Vector4 {
     }
     return Vector4(channel(Color.red(color)), channel(Color.green(color)), channel(Color.blue(color)), 1f)
 }
-
-/**
- * 通知を待ち、時間が切れたら今の状態で決める。
- * main threadが混んでいると、変化の通知より先に時間切れが処理されることがある。
- */
-internal suspend fun waitFor(
-    timeoutMs: Long,
-    ready: () -> Boolean,
-    notified: suspend () -> Unit,
-): Boolean = withTimeoutOrNull(timeoutMs) { notified() } != null || ready()

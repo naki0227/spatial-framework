@@ -45,7 +45,7 @@ private suspend fun floorHeight(session: Session, timeoutMs: Long): Float? {
     val before = session.config.planeTracking
     val started = session.trackPlanes(PlaneTrackingMode.HORIZONTAL_AND_VERTICAL)
     try {
-        return whileResumed(session.lifecycleOwner.lifecycle, timeoutMs) {
+        return whileInFront(session::resumed, timeoutMs) {
             if (started.await()) session.waitForFloor() else null
         }
     } finally {
@@ -82,14 +82,17 @@ private suspend fun Session.waitForFloor(): Float {
     )
 }
 
-/** 前面にいる時間だけを数えて[work]を待つ。裏にいる間は、端末の更新が止まるため。時間切れならnull。 */
-internal suspend fun <T> whileResumed(lifecycle: Lifecycle, timeoutMs: Long, work: suspend () -> T): T? =
+/** 裏にいる間は、端末の更新が止まる。 */
+private fun Session.resumed() = lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED
+
+/** [inFront]の間だけ時間を数えて、[work]を待つ。時間切れならnull。 */
+internal suspend fun <T> whileInFront(inFront: () -> Boolean, timeoutMs: Long, work: suspend () -> T): T? =
     coroutineScope {
         val result = async { work() }
         var left = timeoutMs
         while (result.isActive && left > 0) {
             withTimeoutOrNull(TICK_MS) { result.join() }
-            if (lifecycle.currentState == Lifecycle.State.RESUMED) left -= TICK_MS
+            if (inFront()) left -= TICK_MS
         }
         if (result.isActive) {
             result.cancel()
@@ -99,7 +102,7 @@ internal suspend fun <T> whileResumed(lifecycle: Lifecycle, timeoutMs: Long, wor
         }
     }
 
-private const val TICK_MS = 100L
+internal const val TICK_MS = 100L
 
 internal class Floor(val center: Pose, val area: Float)
 
