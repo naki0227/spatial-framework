@@ -1,5 +1,6 @@
 package io.github.naki0227.spatial.boxcarry
 
+import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import android.widget.TextView
@@ -8,7 +9,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.SessionCreateSuccess
 import androidx.xr.runtime.math.Pose
+import androidx.xr.runtime.math.FloatSize2d
 import androidx.xr.runtime.math.Vector3
+import androidx.xr.scenecore.scene
 import io.github.naki0227.spatial.scenecore.SceneCoreAdapter
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -30,6 +33,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         status = TextView(this)
+        status.setTextColor(Color.BLACK)
+        status.setBackgroundColor(Color.WHITE)
         setContentView(status)
         lifecycleScope.launch {
             val created = Session.create(this@MainActivity, lifecycleOwner = this@MainActivity)
@@ -42,22 +47,44 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun start(session: Session) {
+        val origin = inFront(session)
         val host = ScriptHost(lifecycleScope, onPost = { adapter.receive(it) }, onReport = ::show)
-        adapter = SceneCoreAdapter(session, this, ORIGIN, host::receive)
+        adapter = SceneCoreAdapter(session, this, origin, host::receive)
         host.run(assets.open("app.js").bufferedReader().use { it.readText() })
         val rule = JSONObject.quote(intent.getStringExtra("rule") ?: "free")
         host.run("start(${SceneCoreAdapter.INFO}, $rule)")
     }
 
+    /**
+     * 物を並べた範囲の中心を、OSが勧める場所に合わせ、状態のパネルをその奥の上に置く。
+     * 床の高さを知る手段はまだないので、机は実際の床と合わない。
+     */
+    private fun inFront(session: Session): Pose {
+        val scene = session.scene
+        val center = scene.activitySpace.recommendedContentBoxInFullSpace.center
+        val origin = Pose(center - CONTENT)
+        val panel = scene.mainPanelEntity
+        scene.keyEntity = null // OSがパネルを物の位置へ動かさないようにする
+        panel.size = FloatSize2d(0.6f, 0.2f)
+        panel.setPose(origin.compose(Pose(Vector3(0f, 1.4f, -0.9f))))
+        scene.addSpatialVisibilityChangedListener { show("visibility", it.toString()) }
+        Log.i("BoxCarry", "origin: ${origin.translation}")
+        return origin
+    }
+
     private fun show(kind: String, text: String) {
         // 立体の画面は外から文字を読み取れないので、ログにも出す
         Log.i("BoxCarry", "$kind: $text")
-        if (kind == "state") state = text else notes += text
+        when (kind) {
+            "state" -> state = text
+            "visibility" -> return
+            else -> notes += text
+        }
         status.text = (listOf(state) + notes).joinToString("\n")
     }
 
     private companion object {
-        // 床の高さを知る手段をまだ入れていないため、目の高さ1.2 m、前方1.5 mと仮に置く
-        val ORIGIN = Pose(Vector3(0f, -1.2f, 1.5f))
+        /** box-carry.ts が物を置く範囲の中心（床の上・利用者の位置から） */
+        val CONTENT = Vector3(0f, 0.9f, -0.6f)
     }
 }
