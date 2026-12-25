@@ -61,17 +61,6 @@ finish() {
 }
 trap finish EXIT
 
-# 固まったアプリにデバッガーをつなぎ、各スレッドが止まっている場所を出す
-stacks() {
-  adb forward tcp:8700 "jdwp:$(adb shell pidof "$APP" | tr -d '\r')"
-  (sleep 3; echo suspend; sleep 3; echo "where all"; sleep 8; echo resume; echo quit) |
-    timeout 60 jdb -attach localhost:8700 >"$OUT/stacks.txt" 2>&1 || true
-  adb forward --remove tcp:8700 || true
-  awk '/^ *(main\[1\] )?[^ \[].*:$/{p = /main:|DefaultDispatcher/} p' "$OUT/stacks.txt" | cut -c1-150 | head -160
-  echo "（全部で$(wc -l <"$OUT/stacks.txt")行）"
-  head -5 "$OUT/stacks.txt"
-}
-
 # 起動が終わるまで待つ。進み具合も残し、止まった場所が分かるようにする
 START=$SECONDS
 until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
@@ -115,36 +104,9 @@ for run in 1 2 3; do
   done
   adb shell pidof "$APP"
   adb logcat -d -s "$TAG":V | cut -c1-600 | tee "$OUT/state.txt"
-  grep -q "$READY" "$OUT/state.txt" || echo "$run回目: 開かなかった（調査用に続ける）"
+  grep -q "$READY" "$OUT/state.txt"
   # 空間の状態と、画面が作り直された理由
   adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "$APP|Subspace" | cut -c1-700 || true
 done
-if [ "$TAG" = RoomLayout ]; then
-  # 調査用: 起動の途中でホームへ移り、戻す。60秒で開かなければ固まったとみなす
-  FROZEN=0
-  for n in $(seq 16); do
-    adb shell am force-stop "$APP"
-    adb logcat -c
-    adb shell am start -n "$APP/.MainActivity" >/dev/null
-    WAIT=$(awk -v n="$n" 'BEGIN { print 1 + (n % 8) * 0.5 }')
-    sleep "$WAIT"
-    adb shell input keyevent HOME
-    sleep 2
-    adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
-    if ready; then
-      echo "試行$n: $WAIT秒でホームへ → 開いた"
-    else
-      echo "試行$n: $WAIT秒でホームへ → 開かない"
-      adb logcat -d -s "$TAG":V | cut -c1-260 | tail -25
-      adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -4 || true
-      adb shell dumpsys activity activities | grep -E "topResumedActivity|ResumedActivity:" | head -4 || true
-      stacks
-      FROZEN=$((FROZEN + 1))
-      [ "$FROZEN" -lt 3 ] || break
-    fi
-  done
-  echo "開かなかった回数: $FROZEN"
-  exit 0
-fi
 # 「視野に入った」の通知は変化した時だけなので、見えていても来ないことがある。掴めたかで判定する
 scripts/xr-input.sh "$OUT" "$TAG"
