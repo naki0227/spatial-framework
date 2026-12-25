@@ -43,12 +43,17 @@ INI
 emulator -avd xr -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -verbose -gpu software >"$OUT/emulator.txt" 2>&1 &
 EMULATOR=$!
 finish() {
-  echo "== emulator"; grep -v "^$" "$OUT/emulator.txt" | tail -60
-  timeout 20 adb exec-out screencap -p >"$OUT/screen.png" 2>/dev/null || true
+  echo "== emulator"; grep -v "^$" "$OUT/emulator.txt" | grep -E 'INFO|WARNING|ERROR|FATAL' | tail -25
   timeout 30 adb logcat -d >"$OUT/logcat-full.log" 2>/dev/null || true
-  echo "== app"; grep -iE "$APP|AndroidRuntime|quickjs|scenecore|impress|openxr" "$OUT/logcat-full.log" | tail -80 | tee "$OUT/app.txt"
+  echo "== app"; grep -E " $(adb shell pidof "$APP" 2>/dev/null || echo none) |AndroidRuntime.*(FATAL|Exception)" "$OUT/logcat-full.log" | grep -v "non-JNI local reference" | cut -c1-240 | tail -90 | tee "$OUT/app.txt"
   ls -l "$OUT"
   kill "$EMULATOR" 2>/dev/null || true
+  # 画面は小さくしてログに残す。取り出し方: 印の間をbase64で戻す
+  if [ -s "$OUT/screen.png" ]; then
+    identify "$OUT/screen.png"
+    convert "$OUT/screen.png" -resize 1000x1000 -quality 75 "$OUT/screen.jpg"
+    echo "SCREEN-BEGIN"; base64 -w 4000 "$OUT/screen.jpg"; echo "SCREEN-END"
+  fi
 }
 trap finish EXIT
 
@@ -65,8 +70,13 @@ adb shell getprop ro.build.fingerprint
 adb shell pm list features | grep -i xr || true
 adb install -r "$APK"
 adb shell am start -W -n "$APP/.MainActivity"
-sleep 30
+for _ in $(seq 30); do
+  adb logcat -d -s BoxCarry:V | tee "$OUT/state.txt" | grep -q "state: idle" && break
+  sleep 2
+done
+cat "$OUT/state.txt"
+sleep 20 # 描画が落ち着くまで
 adb shell pidof "$APP"
-adb shell uiautomator dump /sdcard/ui.xml && adb exec-out cat /sdcard/ui.xml | tee "$OUT/ui.txt"
-echo
-grep -q 'text="idle"' "$OUT/ui.txt"
+adb exec-out screencap -p >"$OUT/screen.png"
+grep -q "state: idle" "$OUT/state.txt"
+echo "起動して、JSのアプリが動いた"
