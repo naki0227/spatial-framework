@@ -2,6 +2,7 @@ package io.github.naki0227.spatial.scenecore
 
 import android.graphics.Color
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.xr.runtime.Session
@@ -28,6 +29,7 @@ import kotlin.math.pow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -120,9 +122,8 @@ class SceneCoreAdapter(
     private suspend fun open(id: String, kind: String): String? {
         if (kind != "immersive") return "$kind is not supported"
         if (presentation != null) return "close the current presentation first"
-        // フォーカスがないと要求は黙って無視されるので、能力の変化を待って確かめる
         presentation = id
-        if (!waitFor(FULL_SPACE_TIMEOUT_MS, ::granted) { enterFullSpace() }) {
+        if (!reachFullSpace()) {
             presentation = null
             return "Full Space was not granted. The activity needs focus."
         }
@@ -131,6 +132,15 @@ class SceneCoreAdapter(
         session.scene.addSpatialCapabilitiesChangedListener(capabilities)
         refresh()
         return null
+    }
+
+    /** 前面にいない間の要求は黙って無視されるので、前面にいる間だけ求めて、時間を数える。 */
+    private suspend fun reachFullSpace(): Boolean {
+        while (true) {
+            owner.lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+            if (waitFor(FULL_SPACE_TIMEOUT_MS, ::granted) { enterFullSpace() }) return true
+            if (owner.lifecycle.currentState == Lifecycle.State.RESUMED) return false
+        }
     }
 
     private suspend fun enterFullSpace() = suspendCancellableCoroutine { waiting ->

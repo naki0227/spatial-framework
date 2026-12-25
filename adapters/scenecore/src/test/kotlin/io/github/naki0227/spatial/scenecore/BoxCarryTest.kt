@@ -310,6 +310,17 @@ class BoxCarryTest {
     }
 
     @Test
+    fun `裏に回っている間は開かずに待ち、前へ戻ると開く`() {
+        controller.pause()
+        start("free")
+        assertEquals(emptyList<String>(), states)
+        controller.resume()
+        settle()
+        assertEquals(listOf("idle"), states)
+        assertEquals(emptyList<String>(), diagnostics)
+    }
+
+    @Test
     fun `開けないときは、待たせたままにせず理由を返す`() {
         start("free")
         adapter.receive("""{"type":"open","call":99,"id":"p9","kind":"immersive"}""")
