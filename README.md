@@ -22,6 +22,8 @@ Two smaller parts sit beside the core. `packages/tracking` reads poses from an e
 
 `npm run dev:room` is a second, larger sample: arranging furniture with undo, add, remove and save. It was written twice, shared and native, to see [whether the gap grows with features](docs/experiments/06-room-layout.md) (Japanese). It does, but only modestly.
 
+The buttons in that sample are declared once and appear as HTML on the page, as a floating panel inside WebXR, and as Android views in Android XR.
+
 Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGENTS.md](AGENTS.md).
 
 ## 日本語
