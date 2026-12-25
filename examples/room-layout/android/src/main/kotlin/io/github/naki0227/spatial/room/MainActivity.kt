@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
         scene.keyEntity = null // OSがパネルを物の位置へ動かさないようにする
         scene.mainPanelEntity.size = FloatSize2d(0.8f, 0.3f)
         scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.45f, -0.9f))))
+        scene.addSpatialVisibilityChangedListener { Log.i("RoomLayout", "visibility: $it") }
         host = ScriptHost(lifecycleScope, onPost = { adapter.receive(it) }, onReport = ::show)
         adapter = SceneCoreAdapter(session, this, origin, host::receive)
         host.run(assets.open("app.js").bufferedReader().use { it.readText() })
