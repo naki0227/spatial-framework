@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import type * as Iwer from "iwer";
+import { expect, type Page, test } from "./test.ts";
 
 // IWERはWebXR APIの模擬。実機の追跡・表示・操作感を確かめるものではない。
 type Hand = "left" | "right";
@@ -11,8 +11,6 @@ declare global {
 }
 
 async function enterXR(page: Page, rule = "free") {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript({ path: "node_modules/iwer/build/iwer.min.js" });
   await page.addInitScript(() => {
     window.device = new IWER.XRDevice(IWER.metaQuest3);
@@ -23,7 +21,6 @@ async function enterXR(page: Page, rule = "free") {
   await page.click("#enter");
   await expect(page.locator("body")).toHaveAttribute("data-space", "immersive");
   await expect(page.locator("#status")).toHaveText("idle");
-  return errors;
 }
 
 const frames = (page: Page) => page.waitForTimeout(80);
@@ -49,7 +46,7 @@ async function trigger(page: Page, hand: Hand, value: number) {
 const status = (page: Page) => page.locator("#status");
 
 test("コントローラーで箱を目標へ運び、終わるとページへ戻る", async ({ page }) => {
-  const errors = await enterXR(page);
+  await enterXR(page);
   await move(page, "right", -0.25, 0.95, -0.55);
   await trigger(page, "right", 1);
   await expect(status(page)).toHaveText("held");
@@ -60,7 +57,6 @@ test("コントローラーで箱を目標へ運び、終わるとページへ�
   await page.evaluate(() => window.device.activeSession?.end());
   await expect(page.locator("body")).toHaveAttribute("data-space", "bounded");
   await expect(status(page)).toHaveText("idle");
-  expect(errors).toEqual([]);
 });
 
 test("机の面だけの規則では、持ち上げても置ける", async ({ page }) => {
@@ -82,14 +78,13 @@ test("自由な規則で高い所に離すとdropped", async ({ page }) => {
 });
 
 test("掴んだままXRが終わっても、状態が残らない", async ({ page }) => {
-  const errors = await enterXR(page);
+  await enterXR(page);
   await move(page, "right", -0.25, 0.95, -0.55);
   await trigger(page, "right", 1);
   await expect(status(page)).toHaveText("held");
   await page.evaluate(() => window.device.activeSession?.end());
   await expect(page.locator("body")).toHaveAttribute("data-space", "bounded");
   await expect(status(page)).toHaveText("idle");
-  expect(errors).toEqual([]);
 });
 
 test("掴んだままコントローラーが消えたら、箱は元へ戻る", async ({ page }) => {
@@ -119,8 +114,6 @@ test("XRの開始に失敗したら、セッションを残さずページ内の
 });
 
 test("許可を待つ間は、二重に開いたり規則を変えたりできない", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript({ path: "node_modules/iwer/build/iwer.min.js" });
   await page.addInitScript(() => {
     window.device = new IWER.XRDevice(IWER.metaQuest3);
@@ -139,5 +132,4 @@ test("許可を待つ間は、二重に開いたり規則を変えたりでき�
   await expect(page.locator("body")).toHaveAttribute("data-space", "immersive");
   await page.evaluate(() => window.device.activeSession?.end());
   await expect(page.locator("body")).toHaveAttribute("data-space", "bounded");
-  expect(errors).toEqual([]);
 });

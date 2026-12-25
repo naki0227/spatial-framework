@@ -1,12 +1,10 @@
 import { spawn } from "node:child_process";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test.ts";
 
 const GUIDE = "http://localhost:4174";
 test.use({ viewport: { width: 600, height: 600 } });
 
 test("決定キーだけで目標を決め、箱を戻すまで案内される", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${GUIDE}/?speed=2`);
   const title = page.locator("h1");
   await expect(title).toHaveText("目標を決めてください");
@@ -20,7 +18,6 @@ test("決定キーだけで目標を決め、箱を戻すまで案内される",
   await expect(page.locator("button")).toBeFocused();
   // 600×600に収まる
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(600);
-  expect(errors).toEqual([]);
 });
 
 test("計測した箱が3Dの表示でも動き、見失うと分かる", async ({ page }) => {
