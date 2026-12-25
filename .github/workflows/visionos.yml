@@ -1,0 +1,60 @@
+# visionOSのアダプターの試験と、シミュレーターでの起動。実機の操作感は確かめられない。
+name: visionOS
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - adapters/realitykit/**
+      - adapters/bridge/**
+      - examples/box-carry/**
+      - packages/**
+      - spec/cases/**
+      - scripts/visionos-simulator.sh
+      - .github/workflows/visionos.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: visionos-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # 27.3のシミュレーターはまだ配布されていないため、両方がそろう27.2に固定する
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  DESTINATION: platform=visionOS Simulator,name=Apple Vision Pro,OS=27.2
+jobs:
+  adapter:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:native
+      - name: Boot the simulator
+        run: xcrun simctl boot "Apple Vision Pro" && xcrun simctl bootstatus "Apple Vision Pro" -b
+        timeout-minutes: 10
+      # 並列にするとシミュレーターを複製するので、起動済みの1台だけを使う
+      - run: xcodebuild test -scheme SpatialRealityKit -destination "$DESTINATION" -parallel-testing-enabled NO
+        working-directory: adapters/realitykit
+        timeout-minutes: 10
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:native
+      - run: scripts/visionos-simulator.sh "$RUNNER_TEMP/visionos"
+        env:
+          SHOW_SCREEN: "1"
