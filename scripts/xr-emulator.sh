@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Android XRエミュレータでサンプルのアプリを起動し、画面とログを集める。
-# 使い方: scripts/xr-emulator.sh <出力先> <サンプル名> <パッケージの末尾> <ログの名前> <起動した印>
+# 使い方（例は .github/workflows/xr-emulator.yml）: scripts/xr-emulator.sh <出力先> <サンプル名> <パッケージの末尾> <ログの名前> <起動した印>
 set -euo pipefail
 OUT=$1
 NAME=$2
@@ -94,8 +94,9 @@ for run in 1 2 3; do
   adb logcat -d -s "$TAG":V | tee "$OUT/state.txt"
   grep -q "$READY" "$OUT/state.txt"
   # 空間の状態と、画面が作り直された理由
-  adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "boxcarry|Subspace" | cut -c1-700 || true
+  adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "$APP|Subspace" | cut -c1-700 || true
 done
 # 1回目はOSの準備中で、通知が来ないことがある。最後の回で判定する
 grep -q "visibility: WITHIN_FIELD_OF_VIEW" "$OUT/state.txt"
 echo "JSのアプリが動き、置いた物が視野に入った"
+scripts/xr-input.sh "$OUT" "$TAG" || true
