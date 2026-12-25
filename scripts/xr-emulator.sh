@@ -76,15 +76,25 @@ adb shell pm list features | grep -i xr || true
 sleep 15
 adb exec-out screencap -p >"$OUT/1-before.png"
 adb install -r "$APK"
+ready() {
+  for _ in $(seq 30); do
+    adb logcat -d -s "$TAG":V | grep -q "$READY" && return
+    sleep 2
+  done
+  return 1
+}
 # 遅さで結果が変わるので3回起動し、それぞれ2回撮る
 for run in 1 2 3; do
   adb shell am force-stop "$APP"
   adb logcat -c
   adb shell am start -W -n "$APP/.MainActivity"
-  for _ in $(seq 30); do
-    adb logcat -d -s "$TAG":V | grep -q "$READY" && break
-    sleep 2
-  done
+  if ! ready; then
+    # 起動直後のOSは、後からホームを前に出すことがある。前へ戻せば開けるはず
+    echo "$run回目: 60秒で開かない。前へ戻す"
+    adb logcat -d -b events | grep -E "wm_(on_|set_)?(paused|resumed|stop|restart)" | tail -12 | cut -c1-200 || true
+    adb shell am start -W -n "$APP/.MainActivity"
+    ready || true
+  fi
   for shot in 1 2; do
     sleep 25
     # adbのscreencapには立体が写らず真っ黒になるので、エミュレータ側から撮る
@@ -96,7 +106,5 @@ for run in 1 2 3; do
   # 空間の状態と、画面が作り直された理由
   adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "$APP|Subspace" | cut -c1-700 || true
 done
-# 1回目はOSの準備中で、通知が来ないことがある。最後の回で判定する
-grep -q "visibility: WITHIN_FIELD_OF_VIEW" "$OUT/state.txt"
-echo "JSのアプリが動き、置いた物が視野に入った"
+# 「視野に入った」の通知は変化した時だけなので、見えていても来ないことがある。掴めたかで判定する
 scripts/xr-input.sh "$OUT" "$TAG"
