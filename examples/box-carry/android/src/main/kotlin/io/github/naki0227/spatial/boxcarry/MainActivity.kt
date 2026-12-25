@@ -3,6 +3,7 @@ package io.github.naki0227.spatial.boxcarry
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
+import android.view.Gravity
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
@@ -33,6 +34,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         status = TextView(this)
+        status.textSize = 48f
+        status.gravity = Gravity.CENTER
         status.setTextColor(Color.BLACK)
         status.setBackgroundColor(Color.WHITE)
         setContentView(status)
