@@ -66,19 +66,7 @@ class MainActivity : ComponentActivity() {
     private fun start(session: Session, origin: Pose) {
         val scene = session.scene
         scene.keyEntity = null // OSがパネルを物の位置へ動かさないようにする
-        val before = scene.mainPanelEntity.getScale() // 調査用
         scene.mainPanelEntity.setScale(1f) // OSが起動時に1.75倍にすることがある（実験05）
-        Log.i("RoomLayout", "panel scale: $before -> ${scene.mainPanelEntity.getScale()}") // 調査用
-        lifecycleScope.launch { // 調査用
-            var last = ""
-            repeat(300) {
-                val now = "${lifecycle.currentState} focus=${hasWindowFocus()} can=${scene.spatialCapabilities}"
-                if (now != last) Log.i("RoomLayout", "front: $now")
-                last = now
-                kotlinx.coroutines.delay(200)
-            }
-            Log.i("RoomLayout", "panel scale later: ${scene.mainPanelEntity.getScale()}")
-        }
         scene.mainPanelEntity.size = FloatSize2d(0.8f, 0.35f)
         scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.45f, -0.9f))))
         scene.addSpatialVisibilityChangedListener { Log.i("RoomLayout", "visibility: $it") }

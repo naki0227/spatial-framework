@@ -55,13 +55,7 @@ class MainActivity : ComponentActivity() {
         val origin = inFront(session, CONTENT)
         val scene = session.scene
         scene.keyEntity = null // OSがパネルを物の位置へ動かさないようにする
-        val before = scene.mainPanelEntity.getScale() // 調査用
         scene.mainPanelEntity.setScale(1f) // OSが起動時に1.75倍にすることがある（実験05）
-        Log.i("BoxCarry", "panel scale: $before -> ${scene.mainPanelEntity.getScale()}") // 調査用
-        lifecycleScope.launch { // 調査用
-            kotlinx.coroutines.delay(6_000)
-            Log.i("BoxCarry", "panel scale later: ${scene.mainPanelEntity.getScale()}")
-        }
         scene.mainPanelEntity.size = FloatSize2d(0.6f, 0.2f)
         scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.4f, -0.9f))))
         scene.addSpatialVisibilityChangedListener { show("visibility", it.toString()) }
