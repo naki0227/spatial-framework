@@ -274,6 +274,7 @@ class SceneCoreAdapter(
         }
 
         private fun onInput(event: InputEvent) {
+            android.util.Log.i("BoxCarry", "probe: ${event.source} ${event.action} ${event.pointerType} from ${event.origin}")
             if (mode == "app-computed") onHand(event)
             else if (event.action == InputEvent.Action.CANCEL) interrupt()
         }

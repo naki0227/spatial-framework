@@ -1,5 +1,7 @@
-"""Android XRエミュレータの手を動かす。
+"""Android XRエミュレータの手か視線を動かす。中心の取り直しもできる。
 使い方: python xr-hand.py <x1> <y1> <x2> <y2> [離す前に待つ秒数]
+        python xr-hand.py recenter
+環境変数 XR_POINTER=eye で、手の代わりに視線を動かす。
 座標は画面の画素。(x1, y1)で押し、(x2, y2)まで動かして離す。
 通信の決まりは、エミュレータに付いてくる定義ファイルから作る（この中には入れない）。
 """
@@ -30,11 +32,11 @@ def load(folder):
     return messages, service
 
 
-def events(messages, start, end, hold):
+def events(messages, start, end, hold, pointer):
     def at(rate, pressed):
         x, y = (round(a + (b - a) * rate) for a, b in zip(start, end))
         return messages.InputEvent(
-            xr_hand_event=messages.MouseEvent(x=x, y=y, buttons=int(pressed))
+            **{f"xr_{pointer}_event": messages.MouseEvent(x=x, y=y, buttons=int(pressed))}
         )
 
     for _ in range(4):
@@ -51,9 +53,17 @@ def events(messages, start, end, hold):
 
 
 if __name__ == "__main__":
-    x1, y1, x2, y2, hold = map(int, [*sys.argv[1:], 0][:5])
     messages, service = load(os.path.join(os.environ["ANDROID_HOME"], "emulator", "lib"))
+    if sys.argv[1] == "recenter":
+        command = messages.XrCommand(action=messages.XrCommand.RECENTER)
+        sent = iter([messages.InputEvent(xr_command=command)])
+        done = "中心を取り直した"
+    else:
+        x1, y1, x2, y2, hold = map(int, [*sys.argv[1:], 0][:5])
+        pointer = os.environ.get("XR_POINTER", "hand")
+        sent = events(messages, (x1, y1), (x2, y2), hold, pointer)
+        done = f"{pointer}: ({x1}, {y1}) から ({x2}, {y2}) へ"
     with grpc.insecure_channel("localhost:8554") as channel:
         stub = service.EmulatorControllerStub(channel)
-        stub.streamInputEvent(events(messages, (x1, y1), (x2, y2), hold), timeout=90)
-    print(f"手: ({x1}, {y1}) から ({x2}, {y2}) へ")
+        stub.streamInputEvent(sent, timeout=90)
+    print(done)

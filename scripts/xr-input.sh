@@ -68,3 +68,19 @@ shot grab
 log 12
 adb logcat -d -s "$TAG":V | grep -q "$WANT"
 echo "手で掴んで運べた"
+
+# 調査用
+PY="$OUT/venv/bin/python $(dirname "$0")/xr-hand.py"
+if [ "$TAG" = BoxCarry ]; then
+  adb shell am force-stop io.github.naki0227.spatial.boxcarry
+  adb shell am start -W -n io.github.naki0227.spatial.boxcarry/.MainActivity >/dev/null
+  sleep 25
+  echo "== 視線で掴んで運ぶ"
+  adb logcat -c
+  XR_POINTER=eye hand || true
+  sleep 5; shot eye; log 40
+else
+  adb logcat -c
+  echo "== 頭を動かさずに取り直す"; $PY recenter || true
+  sleep 8; shot recenter; log 20
+fi
