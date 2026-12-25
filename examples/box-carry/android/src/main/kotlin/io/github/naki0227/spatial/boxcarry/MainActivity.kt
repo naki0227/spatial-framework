@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
         val origin = inFront(session, CONTENT)
         val scene = session.scene
         scene.keyEntity = null // OSがパネルを物の位置へ動かさないようにする
+        scene.mainPanelEntity.setScale(1f) // OSが起動時に1.75倍にすることがある（実験05）
         scene.mainPanelEntity.size = FloatSize2d(0.6f, 0.2f)
         scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.4f, -0.9f))))
         scene.addSpatialVisibilityChangedListener { show("visibility", it.toString()) }
