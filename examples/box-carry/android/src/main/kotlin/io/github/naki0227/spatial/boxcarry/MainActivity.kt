@@ -1,6 +1,7 @@
 package io.github.naki0227.spatial.boxcarry
 
 import android.os.Bundle
+import android.util.Log
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
@@ -35,7 +36,7 @@ class MainActivity : ComponentActivity() {
             if (created is SessionCreateSuccess) {
                 start(created.session)
             } else {
-                status.text = "この端末では開けません: ${created::class.simpleName}"
+                show("failed", "この端末では開けません: ${created::class.simpleName}")
             }
         }
     }
@@ -49,6 +50,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun show(kind: String, text: String) {
+        // 立体の画面は外から文字を読み取れないので、ログにも出す
+        Log.i("BoxCarry", "$kind: $text")
         if (kind == "state") state = text else notes += text
         status.text = (listOf(state) + notes).joinToString("\n")
     }
