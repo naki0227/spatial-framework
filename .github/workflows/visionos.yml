@@ -81,6 +81,8 @@ jobs:
         timeout-minutes: 10
       - run: scripts/visionos-simulator.sh "$RUNNER_TEMP/visionos" BoxCarry boxcarry box-carry "state idle" 150,88,37
       - run: scripts/visionos-simulator.sh "$RUNNER_TEMP/visionos" RoomLayout room room-layout "state " 125,48,35
+      # 遅い時に、CPUとメモリのどちらが足りないのかを残す
+      - run: uptime; memory_pressure | tail -1; sysctl hw.memsize vm.swapusage; ps -Aro %cpu,rss,comm | head -8
       - run: >-
           xcodebuild test-without-building -project examples/visionos/Samples.xcodeproj -scheme RoomLayout
           -destination "$DESTINATION" -derivedDataPath "$RUNNER_TEMP/visionos/build"

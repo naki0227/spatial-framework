@@ -5,7 +5,9 @@ import XCTest
 final class RoomLayoutUITests: XCTestCase {
     func testAddAndUndo() {
         continueAfterFailure = false
-        let app = XCUIApplication()
+        // 引数なしだとXcode経由で起動し、混んだMacでは5分の時間切れになることがある。
+        // idを渡し、入れてあるアプリを起動する（scripts/visionos-simulator.sh が先に入れる）
+        let app = XCUIApplication(bundleIdentifier: "io.github.naki0227.spatial.room")
         app.launch()
         let undo = app.buttons["undo"]
         let sofa = app.buttons["sofa"]

@@ -7,7 +7,7 @@
          </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
-   <TestAction buildConfiguration = "Release" shouldUseLaunchSchemeArgsEnv = "YES">
+   <TestAction buildConfiguration = "Release" selectedDebuggerIdentifier = "" selectedLauncherIdentifier = "Xcode.IDEFoundation.Launcher.PosixSpawn" shouldUseLaunchSchemeArgsEnv = "YES">
       <Testables><TestableReference skipped = "NO"><BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "A0000000000000000000030D" BuildableName = "RoomLayoutUITests.xctest" BlueprintName = "RoomLayoutUITests" ReferencedContainer = "container:Samples.xcodeproj"/></TestableReference></Testables>
    </TestAction>
    <LaunchAction buildConfiguration = "Release" launchStyle = "0">
