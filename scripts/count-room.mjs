@@ -23,7 +23,7 @@ const groups = [
   ],
   [
     "共通の裏側",
-    /^(packages\/core\/src|adapters\/(web|bridge)\/src|adapters\/(scenecore|quickjs-host)\/src\/main)\/.*\.(ts|kt)$/,
+    /^(packages\/(core|glance)\/src|adapters\/(web|bridge|glance-web)\/src|adapters\/(scenecore|quickjs-host|glance-android)\/src\/main)\/.*\.(ts|kt)$/,
   ],
 ];
 
