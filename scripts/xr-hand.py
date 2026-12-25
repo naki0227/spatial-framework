@@ -1,5 +1,5 @@
 """Android XRエミュレータの手を動かす。
-使い方: python xr-hand.py <x1> <y1> <x2> <y2>
+使い方: python xr-hand.py <x1> <y1> <x2> <y2> [離す前に待つ秒数]
 座標は画面の画素。(x1, y1)で押し、(x2, y2)まで動かして離す。
 通信の決まりは、エミュレータに付いてくる定義ファイルから作る（この中には入れない）。
 """
@@ -30,7 +30,7 @@ def load(folder):
     return messages, service
 
 
-def events(messages, start, end):
+def events(messages, start, end, hold):
     def at(rate, pressed):
         x, y = (round(a + (b - a) * rate) for a, b in zip(start, end))
         return messages.InputEvent(
@@ -43,14 +43,17 @@ def events(messages, start, end):
     for step in range(STEPS + 1):
         yield at(step / STEPS, True)
         time.sleep(WAIT)
+    for _ in range(round(hold / WAIT)):
+        yield at(1, True)
+        time.sleep(WAIT)
     yield at(1, False)
     time.sleep(WAIT)
 
 
 if __name__ == "__main__":
-    x1, y1, x2, y2 = map(int, sys.argv[1:])
+    x1, y1, x2, y2, hold = map(int, [*sys.argv[1:], 0][:5])
     messages, service = load(os.path.join(os.environ["ANDROID_HOME"], "emulator", "lib"))
     with grpc.insecure_channel("localhost:8554") as channel:
         stub = service.EmulatorControllerStub(channel)
-        stub.streamInputEvent(events(messages, (x1, y1), (x2, y2)), timeout=60)
+        stub.streamInputEvent(events(messages, (x1, y1), (x2, y2), hold), timeout=90)
     print(f"手: ({x1}, {y1}) から ({x2}, {y2}) へ")

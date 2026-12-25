@@ -28,16 +28,54 @@ if grep -q "^棚を足す " "$OUT/buttons.txt"; then
   shot input-1-buttons
 fi
 
-echo "== 掴む"
 # 座標は、撮った画面で物が見えた場所
 case "$TAG" in
   BoxCarry) FROM="1055 1421" TO="1505 1395" WANT="state: placed" ;;
   RoomLayout) FROM="1587 1408" TO="1500 1440" WANT='"lamp","col":15' ;;
 esac
 python3 -m venv "$OUT/venv" && "$OUT/venv/bin/pip" install -q grpcio-tools==1.86.1
-adb logcat -c
 # shellcheck disable=SC2086 # 2つの数に分けて渡す
-timeout 90 "$OUT/venv/bin/python" "$(dirname "$0")/xr-hand.py" $FROM $TO
+hand() { timeout 120 "$OUT/venv/bin/python" "$(dirname "$0")/xr-hand.py" $FROM $TO "$@"; }
+said() {
+  for _ in $(seq "$2"); do
+    adb logcat -d -s "$TAG":V | grep -q "$1" && return
+    sleep 1
+  done
+  return 1
+}
+
+if [ "$TAG" = BoxCarry ]; then
+  START="am start -W -n io.github.naki0227.spatial.boxcarry/.MainActivity"
+  echo "== 掴んだままホームへ"
+  adb logcat -c
+  hand 25 &
+  said "state: held" 40 || echo "掴めない"
+  adb shell input keyevent HOME
+  said "state: idle" 15 || echo "中断が届かない"
+  shot interrupt-1-home
+  wait $! || true
+  adb shell "$START" | grep LaunchState
+  sleep 15
+  shot interrupt-2-back
+  log 12
+
+  echo "== 開く前にホームへ"
+  adb shell am force-stop io.github.naki0227.spatial.boxcarry
+  adb logcat -c
+  adb shell "$START" | grep LaunchState
+  adb shell input keyevent HOME
+  sleep 30
+  log 12
+  adb shell "$START" | grep LaunchState
+  said "state: idle" 60 || echo "前へ戻しても開かない"
+  sleep 15
+  log 12
+  adb logcat -d -b events | grep -E "wm_(on_|set_)?(paused|resumed|stop|restart)" | grep boxcarry | tail -12 | cut -c1-200 || true
+fi
+
+echo "== 掴んで運ぶ"
+adb logcat -c
+hand
 sleep 5
 shot grab
 log 12
