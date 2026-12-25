@@ -45,10 +45,23 @@
 4. 起動完了の合図の後も、OSの準備が続く。1回目の起動では何も映らないことがあったので、3回起動して最後で判定する。
 
 ## 手の動かし方
-Android Studioの画面がなくても、エミュレータの外部操作（gRPC）で手を動かせる。`emulator/lib/emulator_controller.proto` の `xr_hand_event` に、画面の座標と押したかどうかを送る（`scripts/xr-hand.py`）。`adb emu event mouse` では、物の上を押したかを確かめられておらず、使えるかは不明。視線（`xr_eye_event`）も未確認。
+Android Studioの画面がなくても、エミュレータの外部操作（gRPC）で手を動かせる。`emulator/lib/emulator_controller.proto` の `xr_hand_event` に、画面の座標と押したかどうかを送る（`scripts/xr-hand.py`）。`adb emu event mouse` では、物の上を押したかを確かめられておらず、使えるかは不明。
+
+## 視線での操作（2026-12-25）
+`xr_eye_event` に同じ形で送ると、アプリには「視線とつまむ操作」（`GAZE_AND_GESTURE`）として届いた。箱のアプリで試した。
+
+| 操作 | 結果 |
+|---|---|
+| 視線で掴み、視線を動かして離す | 掴んで動かせた。ただし同じ座標でも手より手前で止まり、目標には届かなかった。理由は不明 |
+| 視線で掴んだ途中で、手の入力に替える | OSは視線の入力に `CANCEL` だけを送った。アプリは中断と判断し、箱を元へ戻した |
+
+2つ目で、`MovableComponent` と一緒に付けた `InteractableComponent` が、取消を拾えると分かった。標準の移動（`MovableComponent`）は、取消を利用側に知らせない（[実験02](02-native-baseline.md)）。どちらもエミュレータの試験（`scripts/xr-input.sh`）に加えた。
+
+## 中心の取り直し
+`XrCommand` の `RECENTER` は、動かした頭を元の位置へ戻すだけだった。ActivitySpaceの原点は変わらない。利用者が原点を動かした後の試験には使えない。
 
 ## 分からないこと
-- 両手、入力だけの取消、追跡の喪失。外から動かせる手は1本だけ。
+- 両手、追跡の喪失。外から動かせる手は1本だけ。
 - 掴んでいる途中の細かいイベントの順。アプリに届いた状態だけを見た。
 - 性能。CPUで描いているので、数百フレームの遅れは根拠にならない。
 - arm64の実機での動作。

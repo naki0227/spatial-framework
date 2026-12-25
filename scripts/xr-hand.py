@@ -1,8 +1,10 @@
-"""Android XRエミュレータの手を動かす。
-使い方: python xr-hand.py <x1> <y1> <x2> <y2> [離す前に待つ秒数]
+"""Android XRエミュレータの手か視線を動かす。
+使い方: python xr-hand.py <x1> <y1> <x2> <y2> [離す前に待つ秒数] [hand|eye|switch]
+switchは、視線で掴んだ途中で手に替える。OSは視線の入力を取り消す。
 座標は画面の画素。(x1, y1)で押し、(x2, y2)まで動かして離す。
 通信の決まりは、エミュレータに付いてくる定義ファイルから作る（この中には入れない）。
 """
+import argparse
 import os
 import sys
 import tempfile
@@ -30,11 +32,12 @@ def load(folder):
     return messages, service
 
 
-def events(messages, start, end, hold):
+def events(messages, start, end, hold, pointer):
     def at(rate, pressed):
+        by = pointer if pointer != "switch" else "hand" if rate > 0.1 else "eye"
         x, y = (round(a + (b - a) * rate) for a, b in zip(start, end))
         return messages.InputEvent(
-            xr_hand_event=messages.MouseEvent(x=x, y=y, buttons=int(pressed))
+            **{f"xr_{by}_event": messages.MouseEvent(x=x, y=y, buttons=int(pressed))}
         )
 
     for _ in range(4):
@@ -51,9 +54,15 @@ def events(messages, start, end, hold):
 
 
 if __name__ == "__main__":
-    x1, y1, x2, y2, hold = map(int, [*sys.argv[1:], 0][:5])
+    parser = argparse.ArgumentParser()
+    for name in ("x1", "y1", "x2", "y2"):
+        parser.add_argument(name, type=int)
+    parser.add_argument("hold", type=int, nargs="?", default=0)
+    parser.add_argument("pointer", choices=["hand", "eye", "switch"], nargs="?", default="hand")
+    args = parser.parse_args()
+    start, end = (args.x1, args.y1), (args.x2, args.y2)
     messages, service = load(os.path.join(os.environ["ANDROID_HOME"], "emulator", "lib"))
     with grpc.insecure_channel("localhost:8554") as channel:
         stub = service.EmulatorControllerStub(channel)
-        stub.streamInputEvent(events(messages, (x1, y1), (x2, y2), hold), timeout=90)
-    print(f"手: ({x1}, {y1}) から ({x2}, {y2}) へ")
+        stub.streamInputEvent(events(messages, start, end, args.hold, args.pointer), timeout=90)
+    print(f"{args.pointer}: {start} から {end} へ")

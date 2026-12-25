@@ -68,3 +68,25 @@ shot grab
 log 12
 adb logcat -d -s "$TAG":V | grep -q "$WANT"
 echo "手で掴んで運べた"
+
+if [ "$TAG" = BoxCarry ]; then
+  # 箱を最初の場所へ戻すため、毎回起動し直す
+  gaze() {
+    echo "== $1"
+    adb shell am force-stop io.github.naki0227.spatial.boxcarry
+    adb logcat -c
+    adb shell "$START" >/dev/null
+    said "state: idle" 60
+    sleep 12
+    adb logcat -c
+    hand 0 "$2"
+    sleep 5
+    shot "gaze-$2"
+    log 12
+    adb logcat -d -s "$TAG":V | grep -A1 "state: held" | grep -qE "state: ($3)"
+  }
+  # 視線では、同じ座標でも手より手前で止まるので、置けたかは問わない
+  gaze "視線で掴んで離す" eye "placed|dropped"
+  gaze "掴んだ途中で入力が取り消される" switch idle
+  echo "視線で掴めて、取消は中断になった"
+fi
