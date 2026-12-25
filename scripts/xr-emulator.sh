@@ -81,6 +81,8 @@ cat "$OUT/state.txt"
 sleep 20 # 描画が落ち着くまで
 adb shell pidof "$APP"
 # adbのscreencapには立体が写らず真っ黒になるので、エミュレータ側から撮る
+# 画面が作り直された時に、どの設定が変わったのかを残す
+adb logcat -d -b all | grep -E "elaunch|Config changes|onfig changed" | grep boxcarry | tail -20 || true
 adb emu screenrecord screenshot "$PWD/$OUT/2-app.png" || true
 adb logcat -d -s BoxCarry:V | tee "$OUT/state.txt"
 grep -q "state: idle" "$OUT/state.txt"
