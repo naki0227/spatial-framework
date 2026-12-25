@@ -17,13 +17,15 @@ final class BoxCarryTests {
 
     private func start(_ rule: String) async throws {
         adapter = RealityKitAdapter(
-            open: { [unowned self] in refusal },
+            open: { [weak self] in self?.refusal },
             close: {},
-            post: { [unowned self] in host.receive($0) }
+            // 試験が終わった後に届く知らせもあるので、weakで受ける
+            post: { [weak self] in self?.host.receive($0) }
         )
         host = ScriptHost(
-            onPost: { [unowned self] in adapter.receive($0) },
-            onReport: { [unowned self] kind, text in
+            onPost: { [weak self] in self?.adapter.receive($0) },
+            onReport: { [weak self] kind, text in
+                guard let self else { return }
                 if kind == "state" { states.append(text) } else { diagnostics.append(text) }
             }
         )
@@ -48,6 +50,20 @@ final class BoxCarryTests {
     }
 
     private func seen() -> SIMD3<Float> { box.visual.position(relativeTo: box.handle.parent) }
+
+    @Test("場面の置き場所を変えても、アプリから見た座標は変わらない")
+    func origin() async throws {
+        try await start("table")
+        adapter.origin = Transform(rotation: simd_quatf(angle: .pi / 2, axis: [0, 1, 0]), translation: [1, 0.3, 2])
+        let before = seen()
+        box.began()
+        drag(to: [0.25, 1.4, -0.6])
+        #expect(abs(seen().y - before.y) < 1e-4)
+        box.finished("released")
+        await settle()
+        #expect(states.last == "placed")
+        #expect(diagnostics.isEmpty)
+    }
 
     @Test("標準の操作で運び、目標で離すとplaced、外ならdropped")
     func carry() async throws {

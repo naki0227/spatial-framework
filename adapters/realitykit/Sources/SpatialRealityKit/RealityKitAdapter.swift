@@ -12,15 +12,28 @@ public final class RealityKitAdapter {
 
     private let open: Open
     private let close: () async -> Void
+    private let assets: Bundle
     private let post: (String) -> Void
     private let root = Entity()
+
+    /// アプリの原点を、`ImmersiveSpace` の原点（利用者の足元の床）から見て、どこに置くか。
+    public var origin = Transform.identity {
+        didSet { root.transform = origin }
+    }
+
     private var bodies: [String: Body] = [:]
     private var presentation: String?
     private var shown = "interactive"
     private var subscriptions: [EventSubscription] = []
 
-    /// - Parameter post: JSへ送る文字列の受け取り手。その場でJSを実行し、`receive` を呼び返してもよい。
-    public init(open: @escaping Open, close: @escaping () async -> Void, post: @escaping (String) -> Void) {
+    /// - Parameters:
+    ///   - assets: 3Dモデルを探す場所
+    ///   - post: JSへ送る文字列の受け取り手。その場でJSを実行し、`receive` を呼び返してもよい。
+    public init(
+        assets: Bundle = .main,
+        open: @escaping Open, close: @escaping () async -> Void, post: @escaping (String) -> Void
+    ) {
+        self.assets = assets
         self.open = open
         self.close = close
         self.post = post
@@ -138,6 +151,12 @@ public final class RealityKitAdapter {
 
     func body(_ id: String) -> Body? { bodies[id] }
 
+    /// RealityKitはGLBを読めない。`scripts/glb-to-usdz.mjs` で作った、同じ名前のUSDZを代わりに使う。
+    fileprivate func asset(_ uri: String) -> URL? {
+        let name = uri.hasSuffix(".glb") ? String(uri.dropLast(4)) + ".usdz" : uri
+        return assets.url(forResource: name, withExtension: nil)
+    }
+
     private func body(of entity: Entity) -> Body? { bodies.values.first { $0.handle === entity } }
 
     fileprivate func report(_ code: String, _ message: String, _ target: String?) {
@@ -207,9 +226,8 @@ final class Body {
             return
         }
         let uri = source.uri ?? ""
-        // RealityKitが読めるのはUSDとReality。GLBは変換してからアプリに入れる
-        guard let url = Bundle.main.url(forResource: uri, withExtension: nil), url.pathExtension != "glb" else {
-            adapter?.report("ASSET_FAILED", "\(uri): not a USD file in the app", id)
+        guard let url = adapter?.asset(uri) else {
+            adapter?.report("ASSET_FAILED", "\(uri): not in the app. A .glb must be converted to .usdz.", id)
             return
         }
         Task {
