@@ -75,12 +75,18 @@ if [ "$TAG" = BoxCarry ]; then
   adb shell am force-stop io.github.naki0227.spatial.boxcarry
   adb shell am start -W -n io.github.naki0227.spatial.boxcarry/.MainActivity >/dev/null
   sleep 25
-  echo "== 視線で掴んで運ぶ"
+  echo "== 視線で掴み、手で動かす"
   adb logcat -c
-  XR_POINTER=eye hand || true
-  sleep 5; shot eye; log 40
+  $PY gaze-hand $FROM $TO || true
+  sleep 5; shot eye; log 60
 else
+  shot head-0
   adb logcat -c
-  echo "== 頭を動かさずに取り直す"; $PY recenter || true
-  sleep 8; shot recenter; log 20
+  echo "== 頭を動かす"; $PY head 0.5 0 0 || true
+  sleep 6; shot head-1; log 20
+  echo "== 取り直す"; $PY recenter || true
+  sleep 8; shot head-2; log 20
+  echo "== 頭を上げる"; $PY head 0 0.3 0 || true
+  sleep 6; $PY recenter || true
+  sleep 8; shot head-3; log 20
 fi

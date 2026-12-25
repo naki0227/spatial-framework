@@ -58,6 +58,27 @@ if __name__ == "__main__":
         command = messages.XrCommand(action=messages.XrCommand.RECENTER)
         sent = iter([messages.InputEvent(xr_command=command)])
         done = "中心を取り直した"
+    elif sys.argv[1] == "head":
+        x, y, z = map(float, sys.argv[2:5])
+        sent = iter([messages.InputEvent(xr_head_movement_event=messages.Translation(delta_x=x, delta_y=y, delta_z=z))])
+        done = f"頭を動かした {x} {y} {z}"
+    elif sys.argv[1] == "gaze-hand":
+        x1, y1, x2, y2 = map(int, sys.argv[2:6])
+
+        def mixed():
+            eye = list(events(messages, (x1, y1), (x1, y1), 0, "eye"))
+            hand = list(events(messages, (x1, y1), (x2, y2), 0, "hand"))
+            for e in eye[:6]:
+                yield e
+                time.sleep(WAIT)
+            for e in hand[4:-1]:
+                yield e
+                time.sleep(WAIT)
+            yield eye[-1]
+            time.sleep(WAIT)
+
+        sent = mixed()
+        done = "視線で掴み、手で動かした"
     else:
         x1, y1, x2, y2, hold = map(int, [*sys.argv[1:], 0][:5])
         pointer = os.environ.get("XR_POINTER", "hand")
