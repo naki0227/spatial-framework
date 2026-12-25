@@ -1,7 +1,7 @@
 # spatial-framework (working name)
 
 > **Status: prototype.** One sample app runs from the same TypeScript in a web page, in WebXR and on Jetpack SceneCore.
-> This was checked only in an emulated WebXR runtime and against SceneCore's official test fakes. The Android XR app also starts and shows its objects in Google's emulator; grabbing has not been tried there. **Nothing has been verified on a real device.**
+> This was checked only in an emulated WebXR runtime and against SceneCore's official test fakes. The Android XR app also runs in Google's emulator, where one hand grabbed the box and carried it to the target. **Nothing has been verified on a real device.**
 
 An experiment in sharing one application codebase across spatial computing platforms (WebXR, visionOS, Android XR and later OpenXR devices) without flattening what each platform does well.
 
@@ -28,7 +28,7 @@ Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGE
 
 ## 日本語
 
-空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptの箱アプリが、Webページ・WebXR・Android XR（SceneCore）で動きます。ただし**実機で確かめたことはありません**。Android XRのエミュレータでは、起動して箱が表示されることまで確かめました（[実験05](docs/experiments/05-xr-emulator.md)）。エミュレータで掴む操作はまだ試していません。
+空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptの箱アプリが、Webページ・WebXR・Android XR（SceneCore）で動きます。ただし**実機で確かめたことはありません**。Android XRのエミュレータでは、片手で箱を掴んで運べることまで確かめました（[実験05](docs/experiments/05-xr-emulator.md)）。両手や、途中で中断した時の動きはまだです。
 
 Viconなどの外部計測と、2D表示のグラスにも、Coreとは別の小さな口を用意しました（[ADR 0009](docs/adr/0009-tracking-and-glance.md)）。こちらも合成データで動かしただけです。
 
