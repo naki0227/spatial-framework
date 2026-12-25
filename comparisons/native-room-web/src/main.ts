@@ -1,0 +1,167 @@
+import {
+  Box3,
+  BoxGeometry,
+  BufferGeometry,
+  Color,
+  DirectionalLight,
+  HemisphereLight,
+  Line,
+  Mesh,
+  MeshStandardMaterial,
+  type Object3D,
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import { DragControls } from "three/addons/controls/DragControls.js";
+import { XRButton } from "three/addons/webxr/XRButton.js";
+import { catalog, FLOOR, fits, INITIAL, type Item, positionOf, ROOM, sizeOf, snap } from "./layout";
+
+const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
+const message = document.querySelector<HTMLElement>("#message")!;
+
+const renderer = new WebGLRenderer({ canvas, antialias: true });
+const camera = new PerspectiveCamera(50, 1, 0.01, 100);
+const scene = new Scene();
+scene.background = new Color("#eef1f4");
+const sun = new DirectionalLight(0xffffff, 2);
+sun.position.set(1, 3, 2);
+scene.add(new HemisphereLight(0xffffff, 0x667788, 2), sun);
+
+function addBox(size: readonly [number, number, number], color: string, position: readonly [number, number, number]) {
+  const mesh = new Mesh(new BoxGeometry(...size), new MeshStandardMaterial({ color }));
+  mesh.position.set(...position);
+  scene.add(mesh);
+  return mesh;
+}
+addBox([ROOM[0], 0.02, ROOM[1]], "#d9d2c5", [0, FLOOR - 0.01, -0.6]);
+
+// 状態
+let items = INITIAL;
+const meshes = new Map<number, Mesh>();
+const furniture: Mesh[] = [];
+let held: Mesh | undefined;
+
+function show(item: Item) {
+  const mesh = addBox(sizeOf(item), catalog[item.kind].color, positionOf(item));
+  mesh.userData.item = item.id;
+  meshes.set(item.id, mesh);
+  furniture.push(mesh);
+}
+
+function tell(text: string) {
+  message.textContent = text;
+  document.body.dataset.layout = JSON.stringify(items);
+}
+
+function letGo(completed: boolean) {
+  if (!held) return;
+  const mesh = held;
+  held = undefined;
+  holder = undefined;
+  const before = items.find(({ id }) => id === mesh.userData.item)!;
+  const after = completed ? snap(before, mesh.position.x, mesh.position.z) : before;
+  const free = fits(items, after);
+  if (free) items = items.map((item) => (item.id === after.id ? after : item));
+  mesh.position.set(...positionOf(free ? after : before));
+  tell(free ? "" : "そこには置けません");
+}
+
+// ページ内: ドラッグで床の上を動かす
+const drag = new DragControls(furniture, camera, canvas);
+drag.mouseButtons.RIGHT = null;
+// DragControlsは画面に平行な面の上で動かすので、掴んだ点を通る床に平行な面で計算し直す
+const floor = new Plane(new Vector3(0, 1, 0));
+const pointer = new Vector3();
+const dragOffset = new Vector3();
+drag.addEventListener("dragstart", ({ object }) => {
+  held = object as Mesh;
+  pointer.copy(drag.raycaster.intersectObject(object)[0].point);
+  floor.constant = -pointer.y;
+  dragOffset.subVectors(object.position, pointer);
+});
+drag.addEventListener("drag", ({ object }) => {
+  if (drag.raycaster.ray.intersectPlane(floor, pointer)) {
+    object.position.addVectors(pointer, dragOffset);
+  }
+});
+drag.addEventListener("dragend", () => letGo(true));
+// DragControlsはpointerleaveで離した扱いにするので、パネルの上を通っても掴み続けるように捕捉する
+canvas.addEventListener("pointerdown", (event) => canvas.setPointerCapture(event.pointerId));
+// DragControlsは中断を区別しない。後に続くpointerleaveより先に、ここで元へ戻す
+canvas.addEventListener("pointercancel", () => letGo(false));
+
+// 没入: コントローラーか手で掴む
+let holder: Object3D | undefined;
+const holdPoint = new Vector3();
+const raycaster = new Raycaster();
+
+function reached(controller: Object3D): Mesh | undefined {
+  // 視線入力などは、選択と同時に現れるので前のフレームの行列がない
+  controller.updateWorldMatrix(true, false);
+  raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
+  raycaster.ray.direction.set(0, 0, -1).transformDirection(controller.matrixWorld);
+  // 箱の内側から出る光線は面に当たらないので、手が箱の中にある場合を別に見る
+  const inside = furniture.find((m) => new Box3().setFromObject(m).containsPoint(raycaster.ray.origin));
+  return inside ?? (raycaster.intersectObjects(furniture)[0]?.object as Mesh | undefined);
+}
+
+for (const controller of [renderer.xr.getController(0), renderer.xr.getController(1)]) {
+  const ray = new BufferGeometry().setFromPoints([new Vector3(), new Vector3(0, 0, -1)]);
+  controller.add(new Line(ray));
+  scene.add(controller);
+  controller.addEventListener("selectstart", () => {
+    const mesh = held ? undefined : reached(controller);
+    if (!mesh) return;
+    held = mesh;
+    holder = controller;
+    controller.worldToLocal(holdPoint.copy(mesh.position));
+  });
+  // selectは正常に離したときだけ、selectendより先に届く
+  controller.addEventListener("select", () => {
+    if (holder === controller) letGo(true);
+  });
+  for (const type of ["selectend", "disconnected"] as const) {
+    controller.addEventListener(type, () => {
+      if (holder === controller) letGo(false);
+    });
+  }
+}
+
+document.body.append(XRButton.createButton(renderer));
+renderer.xr.enabled = true;
+renderer.xr.addEventListener("sessionstart", () => {
+  drag.enabled = false;
+});
+renderer.xr.addEventListener("sessionend", () => {
+  letGo(false);
+  drag.enabled = true;
+  resetView();
+});
+
+// three.jsはXRの間カメラを頭の位置で上書きし、終わっても位置を戻さない
+function resetView() {
+  if (renderer.xr.isPresenting) return;
+  camera.position.set(0, 1.5, 0.4);
+  camera.lookAt(0, 0.8, -0.6);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener("resize", resetView);
+
+for (const item of items) show(item);
+tell("");
+resetView();
+renderer.setAnimationLoop(() => {
+  // 追跡が切れると、three.jsはコントローラーごと隠す
+  if (holder && !holder.visible) letGo(false);
+  if (held && holder) {
+    held.position.copy(holder.localToWorld(holdPoint.clone())).setY(held.position.y);
+  }
+  renderer.render(scene, camera);
+});
