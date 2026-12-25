@@ -1,4 +1,5 @@
-// Maven Centralが実在する成果物に404を返すことがあるため、Googleが提供するミラーを先に見る
+// Maven Centralは、取りすぎると実在する物にも404（retry-after付き）を返すことがあるため、Googleのミラーを先に見る。
+// 取った物はgradle/verification-metadata.xmlと照合する
 pluginManagement {
     repositories {
         google()

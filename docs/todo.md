@@ -34,7 +34,8 @@
 - [ ] fork版React Nativeの継続性
 - [ ] Meta SDKへの任意依存の可否（条文の専門家確認）
 - [ ] 名前。候補の単独名はnpm・crates.ioですべて使用済み。商標は未調査
-- [ ] Gradleの依存の検証（`verification-metadata.xml`）。Maven Centralのミラーを使っているため
+- [ ] Gradleの依存の指紋のうち、Maven Central本体と未照合の287件を照合する（[作業報告](reports/2026-12-25-dependency-verification.md)）
+- [ ] macOS・WindowsでもAndroidをビルドするなら、OS別の部品（`aapt2`）の指紋を足す
 
 ## 保留
 
@@ -44,6 +45,7 @@
 
 ## 完了
 
+- [x] Gradleの依存を、記録したSHA-256と照合する
 - [x] SceneCoreの物の高さを、実際の床に合わせる（実験09）
 - [x] ADR 0010（ボタンの板）と、ADR 0002のAndroid側（QuickJS）の承認
 - [x] エミュレータで、掴んだままホームへ行くと中断になり、元の場所へ戻る（実験05）
