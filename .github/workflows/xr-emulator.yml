@@ -1,6 +1,6 @@
-# Android XRエミュレータで箱アプリを起動してみる実験。必須の検査ではない。
+# Android XRエミュレータでサンプルのアプリを起動してみる実験。必須の検査ではない。
 # Android XRのイメージは規約上、Android XR向けアプリの開発にだけ使える。
-# 箱アプリの確認以外（アダプター単体の開発など）には使わない。イメージは保存も再配布もしない。
+# サンプルのアプリの確認以外（アダプター単体の開発など）には使わない。イメージは保存も再配布もしない。
 name: XR emulator (experiment)
 on:
   workflow_dispatch:
@@ -16,6 +16,12 @@ jobs:
   launch:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: box-carry, package: boxcarry, tag: BoxCarry, ready: "state: idle" }
+          - { app: room-layout, package: room, tag: RoomLayout, ready: '"items":' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,7 +37,7 @@ jobs:
           cache: gradle
       - run: npm ci --ignore-scripts
       - run: npm run build:native
-      - run: ./gradlew :box-carry:assembleDebug --console=plain
+      - run: ./gradlew :${{ matrix.app }}:assembleDebug --console=plain
         working-directory: adapters/scenecore
       - name: KVMを使えるようにする
         run: |
@@ -39,6 +45,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick mesa-vulkan-drivers libvulkan1 vulkan-tools libpulse0 libgl1 libegl1 libnss3 libxkbfile1 libxcursor1
-      - run: scripts/xr-emulator.sh out
+      - run: scripts/xr-emulator.sh out ${{ matrix.app }} ${{ matrix.package }} ${{ matrix.tag }} '${{ matrix.ready }}'
       - if: always()
         run: tail -n 60 out/*.txt >> "$GITHUB_STEP_SUMMARY" || true

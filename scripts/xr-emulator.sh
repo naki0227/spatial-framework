@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Android XRエミュレータで箱アプリを起動し、画面とログを集める。使い方: scripts/xr-emulator.sh <出力先>
+# Android XRエミュレータでサンプルのアプリを起動し、画面とログを集める。
+# 使い方: scripts/xr-emulator.sh <出力先> <サンプル名> <パッケージの末尾> <ログの名前> <起動した印>
 set -euo pipefail
 OUT=$1
+NAME=$2
+TAG=$4
+READY=$5
 mkdir -p "$OUT"
 IMAGE="system-images;android-34;android-xr-v3-playstore;x86_64"
-APP=io.github.naki0227.spatial.boxcarry
-APK=examples/box-carry/android/build/outputs/apk/debug/box-carry-debug.apk
+APP=io.github.naki0227.spatial.$3
+APK="examples/$NAME/android/build/outputs/apk/debug/$NAME-debug.apk"
 BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
 # 決めないと、avdmanagerとemulatorが別の場所を見る
 export ANDROID_AVD_HOME="$HOME/.android/avd"
@@ -78,7 +82,7 @@ for run in 1 2 3; do
   adb logcat -c
   adb shell am start -W -n "$APP/.MainActivity"
   for _ in $(seq 30); do
-    adb logcat -d -s BoxCarry:V | grep -q "state: idle" && break
+    adb logcat -d -s "$TAG":V | grep -q "$READY" && break
     sleep 2
   done
   for shot in 1 2; do
@@ -87,8 +91,8 @@ for run in 1 2 3; do
     adb emu screenrecord screenshot "$PWD/$OUT/run$run-$shot.png" || true
   done
   adb shell pidof "$APP"
-  adb logcat -d -s BoxCarry:V | tee "$OUT/state.txt"
-  grep -q "state: idle" "$OUT/state.txt"
+  adb logcat -d -s "$TAG":V | tee "$OUT/state.txt"
+  grep -q "$READY" "$OUT/state.txt"
   # 空間の状態と、画面が作り直された理由
   adb logcat -d -b all | grep -E "spatial callback|SpatialStateAvail|Creating Subspace|elaunch|onfig changes" | grep -E "boxcarry|Subspace" | cut -c1-700 || true
 done
