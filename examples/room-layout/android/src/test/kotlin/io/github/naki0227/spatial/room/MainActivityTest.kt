@@ -1,5 +1,6 @@
 package io.github.naki0227.spatial.room
 
+import android.content.pm.PackageManager
 import android.os.Looper
 import android.widget.Button
 import android.widget.TextView
@@ -9,6 +10,7 @@ import androidx.xr.runtime.math.Vector3
 import androidx.xr.scenecore.MovableComponent
 import androidx.xr.scenecore.testing.MovableComponentTester
 import androidx.xr.scenecore.testing.SceneCoreTestRule
+import io.github.naki0227.spatial.scenecore.FLOOR_PERMISSION
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,6 +48,19 @@ class MainActivityTest {
         assertTrue("$what: ${activity.state}", condition())
     }
 
+    /** 床を探す許可を断る。断られても、アプリは開く。 */
+    @Suppress("DEPRECATION") // Robolectricでは、答えをこの口から渡すしかない
+    private fun answerFloor() {
+        await("許可を求める") { shadowOf(activity).lastRequestedPermission != null }
+        val asked = shadowOf(activity).lastRequestedPermission
+        assertEquals(listOf(FLOOR_PERMISSION), asked.requestedPermissions.toList())
+        activity.onRequestPermissionsResult(
+            asked.requestCode,
+            asked.requestedPermissions,
+            intArrayOf(PackageManager.PERMISSION_DENIED),
+        )
+    }
+
     private fun drag(entity: String, x: Float, z: Float) {
         val body = checkNotNull(activity.adapter.entity(entity))
         val hand: MovableComponentTester =
@@ -59,6 +74,7 @@ class MainActivityTest {
     @Test
     fun `家具を動かすとマスに揃い、重なる所には置けない`() {
         controller.setup()
+        answerFloor()
         await("開く") { items().size == 4 }
         drag("e5", 0.012f, -0.34f)
         await("揃う") { items()[3].getInt("col") == 9 && items()[3].getInt("row") == 10 }
@@ -83,11 +99,13 @@ class MainActivityTest {
     @Test
     fun `画面が作り直されても、配置が残る`() {
         controller.setup()
+        answerFloor()
         await("開く") { items().size == 4 }
         drag("e5", 0.012f, -0.34f)
         await("揃う") { items()[3].getInt("col") == 9 }
         val before = activity
         controller.recreate()
+        answerFloor()
         await("戻る") { activity !== before && items().size == 4 }
         assertEquals(9, items()[3].getInt("col"))
         controller.pause().stop().destroy()

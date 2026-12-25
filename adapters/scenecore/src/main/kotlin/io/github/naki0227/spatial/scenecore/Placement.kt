@@ -1,20 +1,17 @@
 package io.github.naki0227.spatial.scenecore
 
 import android.content.pm.PackageManager
+import androidx.xr.arcore.Plane
+import androidx.xr.arcore.PlaneLabel
+import androidx.xr.arcore.TrackingState
+import androidx.xr.runtime.Config
 import androidx.xr.runtime.PlaneTrackingMode
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.SessionConfigureSuccess
-import androidx.xr.runtime.math.FloatSize2d
 import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Vector3
-import androidx.xr.scenecore.AnchorSpace
-import androidx.xr.scenecore.PlaneOrientation
-import androidx.xr.scenecore.PlaneSemanticType
-import androidx.xr.scenecore.Space
 import androidx.xr.scenecore.scene
-import java.time.Duration
-import java.util.function.Consumer
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** 床を探すのに要る許可。アプリがmanifestに書き、利用者に求める。 */
@@ -39,26 +36,54 @@ private suspend fun floorHeight(session: Session, timeoutMs: Long): Float? {
         return null
     }
     val before = session.config
-    val tracking = before.copy(planeTracking = PlaneTrackingMode.HORIZONTAL_AND_VERTICAL)
+    val tracking =
+        Config.Builder(before)
+            .setPlaneTracking(PlaneTrackingMode.HORIZONTAL_AND_VERTICAL)
+            .build()
     if (session.configure(tracking) !is SessionConfigureSuccess) return null
-    val floor =
-        AnchorSpace.create(
-            session,
-            FloatSize2d(0.3f, 0.3f),
-            setOf(PlaneOrientation.HORIZONTAL),
-            setOf(PlaneSemanticType.FLOOR),
-            Duration.ofMillis(timeoutMs),
-        )
-    val settled = CompletableDeferred<AnchorSpace.State>()
-    val listener = Consumer<AnchorSpace.State> { if (it != AnchorSpace.State.UNANCHORED) settled.complete(it) }
-    floor.addStateChangedListener(listener)
     try {
-        // OSの時間切れは遅れて届くことがあるので、こちらでも打ち切る
-        val state = withTimeoutOrNull(timeoutMs * 2) { settled.await() }
-        if (state != AnchorSpace.State.ANCHORED) return null
-        return floor.getPose(Space.ACTIVITY).translation.y
+        val planes = Plane.subscribe(session)
+        return waitForFloor(
+            timeoutMs,
+            floors = {
+                planes.value
+                    .map { it.state.value }
+                    .filter { it.label == PlaneLabel.FLOOR && it.trackingState == TrackingState.TRACKING }
+                    .map { Floor(it.centerPose, it.extents.width * it.extents.height) }
+            },
+            origin = {
+                val scene = session.scene
+                scene.perceptionSpace.transformPoseTo(Pose.Identity, scene.activitySpace)
+            },
+        )
     } finally {
-        floor.removeStateChangedListener(listener)
+        // 部屋を調べ続けると電池を使うので、分かったら元の設定へ戻す
         session.configure(before)
     }
 }
+
+internal class Floor(val center: Pose, val area: Float)
+
+/**
+ * 見つかった床のうち、一番広いものの高さ。`origin`は、床の座標の原点をActivitySpaceから見た位置。
+ * `origin`は、OSから届くまで初期値（原点そのもの）のままなので、その間は待つ。
+ * AnchorSpaceで固定する方法は、固定できたと知らせた直後に、同じ理由で高さ0を返すので使わない。
+ */
+internal suspend fun waitForFloor(
+    timeoutMs: Long,
+    floors: () -> List<Floor>,
+    origin: () -> Pose,
+): Float? =
+    withTimeoutOrNull(timeoutMs) {
+        var height: Float? = null
+        while (height == null) {
+            val floor = floors().maxByOrNull(Floor::area)
+            val from = origin()
+            if (floor != null && from != Pose.Identity) {
+                height = from.compose(floor.center).translation.y
+            } else {
+                delay(100)
+            }
+        }
+        height
+    }

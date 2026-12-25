@@ -31,7 +31,7 @@ fi
 # 座標は、撮った画面で物が見えた場所
 case "$TAG" in
   BoxCarry) FROM="1055 1421" TO="1505 1395" WANT="state: placed" ;;
-  RoomLayout) FROM="1587 1408" TO="1500 1440" WANT='"lamp","col":15' ;;
+  RoomLayout) FROM="1587 1830" TO="1500 1862" WANT='"lamp","col":15' ;;
 esac
 python3 -m venv "$OUT/venv" && "$OUT/venv/bin/pip" install -q grpcio-tools==1.86.1
 # shellcheck disable=SC2086 # 2つの数に分けて渡す

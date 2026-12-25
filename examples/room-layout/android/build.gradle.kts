@@ -40,7 +40,6 @@ dependencies {
     implementation(project(":quickjs-host"))
     implementation(project(":glance-android"))
     implementation("androidx.activity:activity:1.13.1")
-    implementation("androidx.xr.arcore:arcore:1.0.0")
     implementation("androidx.lifecycle:lifecycle-runtime:2.10.0")
 
     testImplementation("androidx.xr.scenecore:scenecore-testing:1.0.1")

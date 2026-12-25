@@ -4,9 +4,8 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
-import androidx.xr.arcore.Plane
-import androidx.xr.runtime.PlaneTrackingMode
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.SessionCreateSuccess
 import androidx.xr.runtime.math.FloatSize2d
@@ -19,7 +18,7 @@ import io.github.naki0227.spatial.scenecore.FLOOR_PERMISSION
 import io.github.naki0227.spatial.scenecore.SceneCoreAdapter
 import io.github.naki0227.spatial.scenecore.inFront
 import io.github.naki0227.spatial.scenecore.onFloor
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -36,6 +35,11 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var host: ScriptHost
 
+    /** 床の高さを知るための許可。断られても、OSが勧める高さで動く。 */
+    private val answered = CompletableDeferred<Unit>()
+    private val ask =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { answered.complete(Unit) }
+
     private val store
         get() = getPreferences(MODE_PRIVATE)
 
@@ -47,36 +51,15 @@ class MainActivity : ComponentActivity() {
             val created = Session.create(this@MainActivity, lifecycleOwner = this@MainActivity)
             if (created is SessionCreateSuccess) {
                 val session = created.session
-                if (checkSelfPermission(FLOOR_PERMISSION) == PackageManager.PERMISSION_GRANTED) probe(session)
+                if (checkSelfPermission(FLOOR_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
+                    ask.launch(FLOOR_PERMISSION)
+                    answered.await()
+                }
                 val floor = onFloor(session, CONTENT)
-                Log.i("RoomLayout", "floor: ${floor?.translation}, front: ${inFront(session, CONTENT).translation}")
+                Log.i("RoomLayout", "floor: ${floor?.translation}")
                 start(session, floor ?: inFront(session, CONTENT))
             }
             else show("failed", "この端末では開けません: ${created::class.simpleName}")
-        }
-    }
-
-    /** 調査用: OSが何を床と見るかを記録する。 */
-    private fun probe(session: Session) {
-        val scene = session.scene
-        val box = scene.activitySpace.recommendedContentBoxInFullSpace
-        Log.i("RoomLayout", "probe: recommended ${box.min} ${box.max}")
-        val changed = session.configure(session.config.copy(planeTracking = PlaneTrackingMode.HORIZONTAL_AND_VERTICAL))
-        Log.i("RoomLayout", "probe: configure $changed")
-        lifecycleScope.launch {
-            repeat(12) {
-                delay(5_000)
-                val perception = runCatching { scene.perceptionSpace.transformPoseTo(Pose.Identity, scene.activitySpace) }
-                Log.i("RoomLayout", "probe: perception $perception tracking ${session.config.planeTracking}")
-            }
-        }
-        lifecycleScope.launch {
-            Plane.subscribe(session).collect { planes ->
-                planes.forEach {
-                    val s = it.state.value
-                    Log.i("RoomLayout", "probe: plane ${it.type} ${s.label} ${s.trackingState} ${s.extents} ${s.centerPose.translation}")
-                }
-            }
         }
     }
 

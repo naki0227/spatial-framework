@@ -22,6 +22,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.xr.arcore:arcore:1.0.0")
     api("androidx.xr.runtime:runtime:1.0.0")
     api("androidx.xr.scenecore:scenecore:1.0.1")
     implementation("androidx.lifecycle:lifecycle-runtime:2.10.0")
