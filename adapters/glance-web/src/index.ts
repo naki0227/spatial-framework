@@ -25,10 +25,12 @@ export class WebGlance implements GlanceSurface {
     this.#title.textContent = title;
     this.#detail.textContent = detail;
     const old = new Map([...this.#actions.children].map((b) => [(b as HTMLElement).dataset.id, b]));
-    actions.forEach(({ id, label }, index) => {
+    actions.forEach(({ id, label, disabled = false }, index) => {
       const button = old.get(id) ?? this.#button(id);
       old.delete(id);
       if (button.textContent !== label) button.textContent = label;
+      // disabled属性にすると選択が外れる。押しても無視するのはGlanceViewの役目
+      button.setAttribute("aria-disabled", String(disabled));
       // 置き直すと選択が外れるので、位置が変わる時だけ動かす
       const here = this.#actions.children[index];
       if (here !== button) this.#actions.insertBefore(button, here ?? null);

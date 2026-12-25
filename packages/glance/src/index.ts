@@ -1,6 +1,8 @@
 export interface GlanceAction {
   readonly id: string;
   readonly label: string;
+  /** 今は押せない。並びが変わらないよう、消さずに残す */
+  readonly disabled?: boolean;
 }
 
 /** 一目で読める内容。空間には置けない表示や、音声だけの機器でも成り立つものに限る。 */
@@ -36,9 +38,9 @@ export class GlanceView {
       throw new Error(`${surface.name} has neither a display nor speech`);
     }
     this.#surface = surface;
-    // 表示が替わった直後に届いた、前の画面の操作は捨てる
+    // 表示が替わった直後に届いた、前の画面の操作や、押せないボタンの操作は捨てる
     surface.connect((id) => {
-      if (this.#actions.some((action) => action.id === id)) onAction(id);
+      if (this.#actions.some((action) => action.id === id && !action.disabled)) onAction(id);
     });
   }
 

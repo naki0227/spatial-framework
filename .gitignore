@@ -1,6 +1,9 @@
 node_modules/
 dist/
 dist-native/
+# Gradleの生成物
+build/
+.gradle/
 test-results/
 playwright-report/
 .DS_Store

@@ -11,6 +11,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  type Intersection,
   Mesh,
   MeshStandardMaterial,
   type Object3D,
@@ -104,12 +105,16 @@ export class Scene3D {
 
   /** 最も手前にある、掴める物体。掴めない物体に遮られていれば何も返さない。 */
   pick(ray: Raycaster): { body: Body; point: Vector3 } | undefined {
-    // 追加直後でまだ描画していない見た目も、正しい位置で判定する
-    this.scene.updateMatrixWorld();
-    const nodes = [...this.bodies.values()].map((body) => body.node);
-    const hit = ray.intersectObjects(nodes, true)[0];
+    const hit = this.hit(ray);
     const body = hit && this.#owner(hit.object);
     return hit && body?.grab ? { body, point: hit.point } : undefined;
+  }
+
+  /** 物体と板のうち、最も手前で当たったもの */
+  hit(ray: Raycaster): Intersection | undefined {
+    // 追加直後でまだ描画していない見た目も、正しい位置で判定する
+    this.scene.updateMatrixWorld();
+    return ray.intersectObjects(this.scene.children, true)[0];
   }
 
   #owner(object: Object3D): Body | undefined {

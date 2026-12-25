@@ -1,4 +1,4 @@
-import { Box3, Matrix4, Raycaster, Vector3 } from "three";
+import { Box3, Matrix4, type Object3D, Raycaster, type Vector2, Vector3 } from "three";
 import { Grip, Stretch } from "./grip.ts";
 import type { Body, Scene3D } from "./scene.ts";
 
@@ -11,6 +11,14 @@ interface Hold {
   second?: { source: XRInputSource; stretch: Stretch };
 }
 
+/** 光線で押せる板 */
+export interface PressTarget {
+  readonly mesh: Object3D;
+  at(uv: Vector2): string | undefined;
+  hover(ids: readonly string[]): void;
+  press(id: string): void;
+}
+
 /**
  * WebXRの入力で掴む。
  * visionOSのように「つまんだ間だけ現れる入力源」も、常に見えるコントローラーも、
@@ -21,17 +29,33 @@ export class XRGrab {
   readonly #space: () => XRReferenceSpace | null;
   readonly #holds = new Map<XRInputSource, Hold>();
   readonly #selected = new WeakSet<XRInputSource>();
+  readonly #presses = new Map<XRInputSource, string>();
+  readonly #session: XRSession;
+  readonly #panel: PressTarget | undefined;
 
-  constructor(stage: Scene3D, session: XRSession, space: () => XRReferenceSpace | null) {
+  constructor(
+    stage: Scene3D,
+    session: XRSession,
+    space: () => XRReferenceSpace | null,
+    panel?: PressTarget,
+  ) {
     this.#stage = stage;
+    this.#session = session;
+    this.#panel = panel;
     this.#space = space;
     session.addEventListener("selectstart", (event) => this.#start(event));
-    session.addEventListener("select", (event) => this.#selected.add(event.inputSource));
+    session.addEventListener("select", ({ frame, inputSource }) => {
+      this.#selected.add(inputSource);
+      // 押した時と同じボタンの上で離した時だけ、押したとみなす
+      const id = this.#presses.get(inputSource);
+      if (id !== undefined && id === this.#button(frame, inputSource)) panel?.press(id);
+    });
     session.addEventListener("selectend", (event) => this.#end(event, session));
   }
 
   /** 毎フレーム呼ぶ。姿勢が取れないフレームは直前の位置を保つ。 */
   update(frame: XRFrame): void {
+    this.#hover(frame);
     for (const [source, { body, grip, second }] of this.#holds) {
       if (!body.held) {
         this.#holds.delete(source);
@@ -52,9 +76,14 @@ export class XRGrab {
 
   #start({ frame, inputSource }: XRInputSourceEvent): void {
     this.#selected.delete(inputSource);
+    this.#presses.delete(inputSource);
     const hand = this.#hand(frame, inputSource);
     const body = hand && this.#find(frame, inputSource, hand);
-    if (!body) return;
+    if (!body) {
+      const id = this.#button(frame, inputSource);
+      if (id !== undefined) this.#presses.set(inputSource, id);
+      return;
+    }
     if (!body.held) {
       this.#holds.set(inputSource, { body, grip: new Grip(hand, body.pose, body.grab ?? {}) });
       this.#stage.began(body);
@@ -103,10 +132,30 @@ export class XRGrab {
       const near = this.#nearest(position(hand));
       if (near) return near;
     }
+    const ray = this.#ray(frame, source);
+    return ray && this.#stage.pick(ray)?.body;
+  }
+
+  #ray(frame: XRFrame, source: XRInputSource): Raycaster | undefined {
     const aim = this.#matrix(frame, source.targetRaySpace);
     if (!aim) return undefined;
-    const direction = new Vector3(0, 0, -1).transformDirection(aim);
-    return this.#stage.pick(new Raycaster(position(aim), direction))?.body;
+    return new Raycaster(position(aim), new Vector3(0, 0, -1).transformDirection(aim));
+  }
+
+  /** 狙っている板のボタン */
+  #button(frame: XRFrame, source: XRInputSource): string | undefined {
+    const ray = this.#panel && this.#ray(frame, source);
+    const hit = ray && this.#stage.hit(ray);
+    return hit?.uv && hit.object === this.#panel?.mesh ? this.#panel.at(hit.uv) : undefined;
+  }
+
+  /** 光線は表示していないので、狙っているボタンの色を変えて知らせる。 */
+  #hover(frame: XRFrame): void {
+    if (!this.#panel) return;
+    const ids = [...this.#session.inputSources]
+      .filter((source) => source.targetRayMode === "tracked-pointer" && !this.#holds.has(source))
+      .map((source) => this.#button(frame, source));
+    this.#panel.hover(ids.filter((id) => id !== undefined));
   }
 
   #nearest(point: Vector3): Body | undefined {

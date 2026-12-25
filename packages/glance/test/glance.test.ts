@@ -36,6 +36,15 @@ test("表示のない機器ではtitleを読み、音声のない機器では表
   expect(() => device(false, false)).toThrow("neither");
 });
 
+test("押せないボタンは、押されても届かない", () => {
+  const { log, view, press } = device(true, false);
+  view.show({ title: "a", actions: [{ id: "undo", label: "元に戻す", disabled: true }] });
+  press("undo");
+  view.show({ title: "a", actions: [{ id: "undo", label: "元に戻す", disabled: false }] });
+  press("undo");
+  expect(log).toEqual(["show a", "show a", "act undo"]);
+});
+
 test("今の画面にない操作は届けない", () => {
   const { log, view, press } = device(true, false);
   view.show({ title: "a", actions: [{ id: "go", label: "進む" }] });

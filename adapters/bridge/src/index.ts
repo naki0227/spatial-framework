@@ -8,6 +8,8 @@ import type {
   PresentationKind,
 } from "@spatial-framework/core";
 
+export { BridgeGlance } from "./glance.ts";
+
 /** JSからネイティブへ */
 export type ToNative =
   | { readonly type: "apply"; readonly commands: readonly Command[] }
