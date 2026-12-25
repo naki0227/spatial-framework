@@ -58,16 +58,6 @@ class MainActivity : ComponentActivity() {
         scene.mainPanelEntity.setScale(1f) // OSが起動時に1.75倍にすることがある（実験05）
         scene.mainPanelEntity.size = FloatSize2d(0.6f, 0.2f)
         scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.4f, -0.9f))))
-        lifecycleScope.launch { // 調査用
-            var last = ""
-            while (true) {
-                val can = androidx.xr.scenecore.SpatialCapability.SPATIAL_3D_CONTENT in scene.spatialCapabilities
-                val now = "${lifecycle.currentState} focus=${hasWindowFocus()} 3d=$can"
-                if (now != last) Log.i("BoxCarry", "front: $now")
-                last = now
-                kotlinx.coroutines.delay(200)
-            }
-        }
         scene.addSpatialVisibilityChangedListener { show("visibility", it.toString()) }
         val host = ScriptHost(lifecycleScope, onPost = { adapter.receive(it) }, onReport = ::show)
         adapter = SceneCoreAdapter(session, this, origin, host::receive)

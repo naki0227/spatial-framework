@@ -8,6 +8,7 @@ import androidx.xr.runtime.math.Vector3
 import androidx.xr.scenecore.MovableComponent
 import androidx.xr.scenecore.testing.MovableComponentTester
 import androidx.xr.scenecore.testing.SceneCoreTestRule
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +30,7 @@ class MainActivityTest {
     private fun expectStatus(text: String) {
         val deadline = System.nanoTime() + 10_000_000_000
         while (activity.status.text.toString() != text && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
+            shadowOf(Looper.getMainLooper()).idleFor(20, TimeUnit.MILLISECONDS)
             Thread.sleep(10)
         }
         assertEquals(text, activity.status.text.toString())
