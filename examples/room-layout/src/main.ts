@@ -1,5 +1,6 @@
 import { WebGlance } from "@spatial-framework/adapter-glance-web";
 import { WebAdapter, XRPanel } from "@spatial-framework/adapter-web";
+import { checked } from "@spatial-framework/conformance";
 import { type PresentationKind, World } from "@spatial-framework/core";
 import { Room } from "./room.ts";
 
@@ -15,7 +16,9 @@ const adapter = new WebAdapter({
   panel,
   eye: { from: [0, 1.5, 0.4], to: [0, 0.8, -0.6] },
 });
-const world = new World(adapter, (d) => {
+const world = new World(checked(adapter), (d) => {
+  // アダプターの不具合。見逃さないよう、ページのエラーとしても知らせる
+  if (d.code.startsWith("ADAPTER_")) reportError(new Error(`${d.code}: ${d.message}`));
   message.textContent = `${d.code}: ${d.message}`;
 });
 
