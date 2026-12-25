@@ -49,11 +49,11 @@ finish() {
   ls -l "$OUT"
   kill "$EMULATOR" 2>/dev/null || true
   # 画面は小さくしてログに残す。取り出し方: 印の間をbase64で戻す
-  if [ -s "$OUT/screen.png" ]; then
-    identify "$OUT/screen.png"
-    convert "$OUT/screen.png" -resize 1000x1000 -quality 75 "$OUT/screen.jpg"
-    echo "SCREEN-BEGIN"; base64 -w 4000 "$OUT/screen.jpg"; echo "SCREEN-END"
-  fi
+  for image in "$OUT"/*.png; do
+    identify "$image" || continue
+    convert "$image" -resize 1000x1000 -quality 75 "$OUT/small.jpg"
+    echo "SCREEN-BEGIN $image"; base64 -w 4000 "$OUT/small.jpg"; echo "SCREEN-END"
+  done
 }
 trap finish EXIT
 
@@ -77,6 +77,11 @@ done
 cat "$OUT/state.txt"
 sleep 20 # 描画が落ち着くまで
 adb shell pidof "$APP"
-adb exec-out screencap -p >"$OUT/screen.png"
+# screencapは2Dの画面しか写さない。目に見える絵は、エミュレータ側から撮る
+adb emu screenrecord screenshot "$PWD/$OUT" || true
+adb shell dumpsys SurfaceFlinger --display-id || true
+for id in $(adb shell dumpsys SurfaceFlinger --display-id | grep -oE "^Display [0-9]+" | cut -d' ' -f2); do
+  adb exec-out screencap -p -d "$id" >"$OUT/display-$id.png" || true
+done
 grep -q "state: idle" "$OUT/state.txt"
 echo "起動して、JSのアプリが動いた"
