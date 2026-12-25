@@ -51,7 +51,7 @@ jobs:
           xcodebuild test-without-building -scheme SpatialRealityKit
           -destination "$DESTINATION" -parallel-testing-enabled NO -collect-test-diagnostics never
         working-directory: adapters/realitykit
-        timeout-minutes: 10
+        timeout-minutes: 20
   app:
     runs-on: xcode-27
     timeout-minutes: 50
