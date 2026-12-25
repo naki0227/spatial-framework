@@ -2,7 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.software.xr.api.spatial" android:required="true" />
     <application android:label="Box Carry">
-        <activity android:name=".MainActivity" android:exported="true">
+        <!-- configChanges: 起動直後にFull Spaceへ移る時、画面が作り直されて物の位置が失われるのを防ぐ -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|touchscreen"
+            android:exported="true">
             <!-- 3Dの物体はFull Spaceでだけ表示できるので、最初からそこで開く -->
             <property
                 android:name="android.window.PROPERTY_XR_ACTIVITY_START_MODE"
