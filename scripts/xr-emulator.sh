@@ -44,7 +44,7 @@ hw.initialOrientation=landscape
 hw.keyboard=yes
 INI
 
-emulator -avd xr -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -verbose -gpu software >"$OUT/emulator.txt" 2>&1 &
+emulator -avd xr -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -verbose -gpu software -grpc 8554 >"$OUT/emulator.txt" 2>&1 &
 EMULATOR=$!
 finish() {
   echo "== emulator"; grep -v "^$" "$OUT/emulator.txt" | grep -E 'INFO|WARNING|ERROR|FATAL' | tail -25

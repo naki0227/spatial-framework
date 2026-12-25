@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: [.github/workflows/xr-emulator.yml, scripts/xr-emulator.sh, scripts/xr-input.sh]
+    paths: [.github/workflows/xr-emulator.yml, scripts/xr-emulator.sh, scripts/xr-input.sh, scripts/xr-hand.py]
 permissions:
   contents: read
 concurrency:
