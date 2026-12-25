@@ -69,24 +69,24 @@ log 12
 adb logcat -d -s "$TAG":V | grep -q "$WANT"
 echo "手で掴んで運べた"
 
-# 調査用
-PY="$OUT/venv/bin/python $(dirname "$0")/xr-hand.py"
 if [ "$TAG" = BoxCarry ]; then
-  adb shell am force-stop io.github.naki0227.spatial.boxcarry
-  adb shell am start -W -n io.github.naki0227.spatial.boxcarry/.MainActivity >/dev/null
-  sleep 25
-  echo "== 視線で掴み、手で動かす"
-  adb logcat -c
-  $PY gaze-hand $FROM $TO || true
-  sleep 5; shot eye; log 60
-else
-  shot head-0
-  adb logcat -c
-  echo "== 頭を動かす"; $PY head 0.5 0 0 || true
-  sleep 6; shot head-1; log 20
-  echo "== 取り直す"; $PY recenter || true
-  sleep 8; shot head-2; log 20
-  echo "== 頭を上げる"; $PY head 0 0.3 0 || true
-  sleep 6; $PY recenter || true
-  sleep 8; shot head-3; log 20
+  # 箱を最初の場所へ戻すため、毎回起動し直す
+  gaze() {
+    echo "== $1"
+    adb shell am force-stop io.github.naki0227.spatial.boxcarry
+    adb logcat -c
+    adb shell "$START" >/dev/null
+    said "state: idle" 60
+    sleep 12
+    adb logcat -c
+    hand 0 "$2"
+    sleep 5
+    shot "gaze-$2"
+    log 12
+    adb logcat -d -s "$TAG":V | grep -A1 "state: held" | grep -qE "state: ($3)"
+  }
+  # 視線では、同じ座標でも手より手前で止まるので、置けたかは問わない
+  gaze "視線で掴んで離す" eye "placed|dropped"
+  gaze "掴んだ途中で入力が取り消される" switch idle
+  echo "視線で掴めて、取消は中断になった"
 fi

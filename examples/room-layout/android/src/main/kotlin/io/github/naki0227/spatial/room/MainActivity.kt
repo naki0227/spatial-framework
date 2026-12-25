@@ -69,16 +69,6 @@ class MainActivity : ComponentActivity() {
         scene.mainPanelEntity.setScale(1f) // OSが起動時に1.75倍にすることがある（実験05）
         scene.mainPanelEntity.size = FloatSize2d(0.8f, 0.35f)
         scene.mainPanelEntity.setPose(origin.compose(Pose(Vector3(0f, 1.45f, -0.9f))))
-        lifecycleScope.launch { // 調査用
-            var last = ""
-            while (true) {
-                val at = scene.perceptionSpace.transformPoseTo(Pose.Identity, scene.activitySpace)
-                val now = "origin ${at.translation} box ${scene.activitySpace.recommendedContentBoxInFullSpace.center}"
-                if (now != last) Log.i("RoomLayout", "probe: $now")
-                last = now
-                kotlinx.coroutines.delay(300)
-            }
-        }
         scene.addSpatialVisibilityChangedListener { Log.i("RoomLayout", "visibility: $it") }
         host = ScriptHost(lifecycleScope, onPost = { adapter.receive(it) }, onReport = ::show)
         adapter = SceneCoreAdapter(session, this, origin, host::receive)

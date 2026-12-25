@@ -1,10 +1,10 @@
-"""Android XRエミュレータの手か視線を動かす。中心の取り直しもできる。
-使い方: python xr-hand.py <x1> <y1> <x2> <y2> [離す前に待つ秒数]
-        python xr-hand.py recenter
-環境変数 XR_POINTER=eye で、手の代わりに視線を動かす。
+"""Android XRエミュレータの手か視線を動かす。
+使い方: python xr-hand.py <x1> <y1> <x2> <y2> [離す前に待つ秒数] [hand|eye|switch]
+switchは、視線で掴んだ途中で手に替える。OSは視線の入力を取り消す。
 座標は画面の画素。(x1, y1)で押し、(x2, y2)まで動かして離す。
 通信の決まりは、エミュレータに付いてくる定義ファイルから作る（この中には入れない）。
 """
+import argparse
 import os
 import sys
 import tempfile
@@ -34,9 +34,10 @@ def load(folder):
 
 def events(messages, start, end, hold, pointer):
     def at(rate, pressed):
+        by = pointer if pointer != "switch" else "hand" if rate > 0.1 else "eye"
         x, y = (round(a + (b - a) * rate) for a, b in zip(start, end))
         return messages.InputEvent(
-            **{f"xr_{pointer}_event": messages.MouseEvent(x=x, y=y, buttons=int(pressed))}
+            **{f"xr_{by}_event": messages.MouseEvent(x=x, y=y, buttons=int(pressed))}
         )
 
     for _ in range(4):
@@ -53,38 +54,15 @@ def events(messages, start, end, hold, pointer):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    for name in ("x1", "y1", "x2", "y2"):
+        parser.add_argument(name, type=int)
+    parser.add_argument("hold", type=int, nargs="?", default=0)
+    parser.add_argument("pointer", choices=["hand", "eye", "switch"], nargs="?", default="hand")
+    args = parser.parse_args()
+    start, end = (args.x1, args.y1), (args.x2, args.y2)
     messages, service = load(os.path.join(os.environ["ANDROID_HOME"], "emulator", "lib"))
-    if sys.argv[1] == "recenter":
-        command = messages.XrCommand(action=messages.XrCommand.RECENTER)
-        sent = iter([messages.InputEvent(xr_command=command)])
-        done = "中心を取り直した"
-    elif sys.argv[1] == "head":
-        x, y, z = map(float, sys.argv[2:5])
-        sent = iter([messages.InputEvent(xr_head_movement_event=messages.Translation(delta_x=x, delta_y=y, delta_z=z))])
-        done = f"頭を動かした {x} {y} {z}"
-    elif sys.argv[1] == "gaze-hand":
-        x1, y1, x2, y2 = map(int, sys.argv[2:6])
-
-        def mixed():
-            eye = list(events(messages, (x1, y1), (x1, y1), 0, "eye"))
-            hand = list(events(messages, (x1, y1), (x2, y2), 0, "hand"))
-            for e in eye[:6]:
-                yield e
-                time.sleep(WAIT)
-            for e in hand[4:-1]:
-                yield e
-                time.sleep(WAIT)
-            yield eye[-1]
-            time.sleep(WAIT)
-
-        sent = mixed()
-        done = "視線で掴み、手で動かした"
-    else:
-        x1, y1, x2, y2, hold = map(int, [*sys.argv[1:], 0][:5])
-        pointer = os.environ.get("XR_POINTER", "hand")
-        sent = events(messages, (x1, y1), (x2, y2), hold, pointer)
-        done = f"{pointer}: ({x1}, {y1}) から ({x2}, {y2}) へ"
     with grpc.insecure_channel("localhost:8554") as channel:
         stub = service.EmulatorControllerStub(channel)
-        stub.streamInputEvent(sent, timeout=90)
-    print(done)
+        stub.streamInputEvent(events(messages, start, end, args.hold, args.pointer), timeout=90)
+    print(f"{args.pointer}: {start} から {end} へ")
