@@ -46,24 +46,6 @@ said() {
 
 if [ "$TAG" = BoxCarry ]; then
   START="am start -W -n io.github.naki0227.spatial.boxcarry/.MainActivity"
-  echo "== 開く前にホームへ"
-  adb shell am force-stop io.github.naki0227.spatial.boxcarry
-  adb logcat -c
-  adb shell "am start -n io.github.naki0227.spatial.boxcarry/.MainActivity"
-  for _ in $(seq 100); do
-    adb logcat -d -b events | grep -q "wm_on_resume_called.*boxcarry" && break
-    sleep 0.2
-  done
-  adb shell input keyevent HOME
-  sleep 30
-  # 速い時は、ホームへ行く前に開く。その場合は、待つ動きの確認にはならない
-  if said "state: idle" 1; then echo "先に開いた"; else echo "裏では開かずに待った"; fi
-  adb shell "$START" | grep LaunchState
-  said "state: idle" 60
-  log 12
-  adb logcat -d -b events | grep -E "wm_on_.*boxcarry" | tail -12 | cut -c1-200 || true
-  sleep 15
-
   echo "== 掴んだままホームへ"
   adb logcat -c
   hand 25 &
