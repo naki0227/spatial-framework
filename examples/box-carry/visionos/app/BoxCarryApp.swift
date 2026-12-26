@@ -35,8 +35,12 @@ private struct Panel: View {
     }
 
     var body: some View {
-        Text(model.state)
-            .font(.largeTitle)
+        VStack(spacing: 16) {
+            Text(model.state).font(.largeTitle)
+            if model.state == "closed" {
+                Button("箱を出す") { model.app.run("reopen()") }
+            }
+        }
             .task {
                 let rule = UserDefaults.standard.string(forKey: "rule") ?? "table"
                 model.app.adapter.origin.translation = shift

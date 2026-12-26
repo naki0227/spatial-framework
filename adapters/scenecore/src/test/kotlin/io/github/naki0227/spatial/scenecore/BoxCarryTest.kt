@@ -307,7 +307,7 @@ class BoxCarryTest {
         hand().grab()
         controller.pause().stop().destroy()
         settle()
-        assertEquals(listOf("idle", "held", "idle"), states)
+        assertEquals(listOf("idle", "held", "idle", "closed"), states)
         assertEquals(emptyList<String>(), diagnostics)
     }
 
