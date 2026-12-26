@@ -4,8 +4,9 @@
 
 ## 本人の判断待ち
 
-- [ ] three-liveへの報告・貢献をするか。貢献にはGoogleのCLAへの署名が要る
-- [ ] 広い空間に入れない不具合を、Googleへ送る。[報告文](reports/google-issue-full-space.md)はそのまま貼れる（Googleアカウントが要る）
+- [ ] three-liveへ、掴みの不具合2件を送る。[報告文](reports/three-live-issues.md)はそのまま貼れる
+- [ ] three-liveへコードも貢献するか。GoogleのCLAへの署名が要る
+- [ ] 広い空間に入れない不具合の、Googleからの返事（[600772913](https://issuetracker.google.com/issues/600772913)）
 
 ## 次にやること
 

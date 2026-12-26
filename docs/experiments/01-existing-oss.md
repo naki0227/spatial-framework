@@ -56,7 +56,7 @@
 1. **掴み・離しの標準イベントが無い。** Webは `xr-select-start/end` を受けて、掴み中の物体を調べて自分で合図を送る。使った `traitSystem` は公開の型で確かめられない（7）。
 2. **入力源の消失を通知しない（Web、emulated）。** 運搬中に消しても `held` のまま。戻った時の離しが普通の終了になり `placed` になった。非表示も同じ。`xr-input.ts` は存在する入力源だけを走査し、姿勢が無ければ飛ばす。
 3. **ネイティブの掴みは印だけ。** visionOSは `InputTargetComponent` とホバー部品までで、`ManipulationComponent` もドラッグ処理もソースに無い（`XRLiveRealityKit.swift` 364行付近）。Android XRは `SceneCoreComponentApplier.onAttachMovable` が空の既定実装で、実装は試験用だけ。`requestGrab/endGrab` は「掴み中」の印を付け外しするだけで、`XRLiveRuntimeSessionDelegate` に掴み・離し・中断の通知は無い。
-4. **ARで場面の置き場所を掴みの計算に入れていない（emulated＋ソース）。** 当たり判定は `modelRootMatrix` を使うが、`xr-traits.ts` の `startGrab` / `update` は使わない。手を30度回すと箱が約0.44 m振れ、両手で掴むと奥へ約0.9 m飛んだ。不具合と思われ、報告・修正の候補。
+4. **ARで場面の置き場所を掴みの計算に入れていない（emulated＋ソース）。** 当たり判定は `modelRootMatrix` を使うが、`xr-traits.ts` の `startGrab` / `update` は使わない。手を30度回すと箱が約0.44 m振れ、両手で掴むと奥へ約0.9 m飛んだ。不具合と思われ、報告・修正の候補。**2026-12-27追記:** 2.0.1で再確認した。置いた場面が90度回っていると、手を右へ動かしても箱は奥へ動く。実際の位置は、`modelRootMatrix` を使わない計算と一致した（[報告文](../reports/three-live-issues.md)）。
 5. 掴み中の回転禁止が無い。`snapTo.angleDeg: 180` で代用したが、100度で裏返った。物理の `lockRotation` は掴みとは別。
 6. 追従に平滑化があり、素早く運んですぐ離すと手より手前で止まる（0.5 m動かし約30 ms後に離すと0.21 m手前。模擬環境の瞬間移動による極端な例）。
 7. 配布物の型定義が同梱されていない `./three-live/src/…` を参照し、`skipLibCheck` 無しでは解決エラーが62件。有効時は多くの型が `any` になる。
