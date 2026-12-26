@@ -1,5 +1,5 @@
 #!/bin/bash
-# visionOSシミュレーターで、窓のボタンを本当に押し、箱を本当につまんで目標まで運ぶ。
+# visionOSシミュレーターで、窓のボタンを本当に押し、場面を閉じて開き直し、箱を本当につまんで目標まで運ぶ。
 # scripts/visionos-simulator.sh で2つのアプリを入れた後に使う。使い方: scripts/visionos-mouse.sh <出力先>
 set -euo pipefail
 out=$1 log=$1/mouse.log
@@ -38,6 +38,9 @@ room() {
 press() { # <シミュレーターの画面での位置> <押した後の room>
   capture
   xcrun simctl io booted screenshot "$out/device.png"
+  click "$1" "$2"
+}
+click() { # 撮ってある画面をもとに押す
   swift scripts/simulator-mouse.swift press "$out/host.png" 125,48,35 "$out/device.png" "$1"
   for _ in $(seq 20); do
     [ "$(room)" = "$2" ] && break
@@ -51,6 +54,23 @@ press() { # <シミュレーターの画面での位置> <押した後の room>
 # 窓の大きさやボタンの並びを変えたら、測り直す
 press 0.404,0.554 "5 redo" # ソファを足す（1段目の1番目）
 press 0.532,0.591 "4 undo" # 元に戻す（2段目の3番目）
+
+# ホームへ戻ると、立体だけが閉じて窓は残る。窓のボタンから、同じ配置で開き直せる。
+# 最初の配置（4つ）と見分けられるよう、1つ足してから閉じる
+click 0.404,0.554 "5 redo"
+swift scripts/simulator-mouse.swift home
+for _ in $(seq 30); do
+  grep -a "room-layout: glance" "$log" | tail -1 | grep -q '"id":"open"' && break
+  sleep 1
+done
+grep -a "room-layout: glance" "$log" | tail -1 | grep '"id":"open"'
+xcrun simctl launch booted io.github.naki0227.spatial.room # 動いているアプリに戻る
+sleep 20
+click 0.404,0.5725 "5 undo redo" # 部屋を開く。家具が消えて位置を合わせられないので、前に撮った画面を使う
+sleep 20
+xcrun simctl io booted screenshot "$out/device.png"
+sips -Z 900 -s format bmp "$out/device.png" --out "$out/device.bmp" >/dev/null
+node scripts/has-color.mjs "$out/device.bmp" 125,48,35
 if grep -a "room-layout: \(diagnostic\|failed\)" "$log"; then exit 1; fi
 xcrun simctl terminate booted io.github.naki0227.spatial.room
 
