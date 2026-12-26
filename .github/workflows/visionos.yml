@@ -55,7 +55,7 @@ jobs:
         timeout-minutes: 20
   app:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,4 +85,4 @@ jobs:
       # 遅い時の手がかり。シミュレーターの起動後は、CPUの待ちが数百になる（実験10）
       - run: uptime; sysctl hw.ncpu; memory_pressure | tail -1; ps -Arco %cpu,time,rss,comm | sed -n 1,20p
       - run: scripts/visionos-mouse.sh "$RUNNER_TEMP/visionos"
-        timeout-minutes: 35
+        timeout-minutes: 45

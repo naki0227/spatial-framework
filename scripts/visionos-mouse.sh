@@ -1,13 +1,16 @@
 #!/bin/bash
-# visionOSシミュレーターで、窓のボタンを本当に押し、場面を閉じて開き直し、箱を本当につまんで目標まで運ぶ。
+# visionOSシミュレーターで、窓のボタンを本当に押し、場面を閉じて開き直し、箱を本当につまんで運び、広げ、中断する。
 # scripts/visionos-simulator.sh で2つのアプリを入れた後に使う。使い方: scripts/visionos-mouse.sh <出力先>
 set -euo pipefail
 out=$1 log=$1/mouse.log
 
 # 記録には文字でないデータが混ざることがあり、grepは -a がないと中身を出さない
-start() { # <bundle idの末尾> <出るべき文字>
+start() { # <bundle idの末尾> <出るべき文字> [起動の引数…]
+  # 前の回が残っていると、同じ記録に書き続ける
+  xcrun simctl terminate booted "io.github.naki0227.spatial.$1" 2>/dev/null || true
+  sleep 2
   xcrun simctl launch --terminate-running-process --console-pty booted "io.github.naki0227.spatial.$1" \
-    -raise 0.3 -ahead 0.6 >"$log" 2>&1 &
+    -raise 0.3 -ahead 0.6 "${@:3}" >"$log" 2>&1 &
   for _ in $(seq 120); do
     grep -aq "$2" "$log" && break
     sleep 1
@@ -75,16 +78,39 @@ if grep -a "room-layout: \(diagnostic\|failed\)" "$log"; then exit 1; fi
 xcrun simctl terminate booted io.github.naki0227.spatial.room
 
 # --- 箱のアプリ: つまんで、目標まで運ぶ
-start boxcarry "box-carry: state idle"
 states() { grep -ao "box-carry: .*" "$log" | tr -d '\r' | sed 's/box-carry: state //' | xargs; }
+box() { # <操作> [量…]。箱の色を探して操作する
+  capture
+  swift scripts/simulator-mouse.swift "$1" "$out/host.png" 150,88,37 "${@:2}"
+}
+
+# 机の面に沿う規則。先に上へ約15 cm引く。制約が効かなければ、箱は浮いて目標から外れる（実験10）
+start boxcarry "box-carry: state idle" -rule table
+box drag 0 -200
 # 目標は右へ0.5 m。160ポイントで約0.125 m動く。シミュレーターの手は弧を描いて手前へ寄り、
 # ずれは引く長さの2乗で増えるので、短く何度も引く（実験10）
 for _ in $(seq 6); do
-  capture
-  swift scripts/simulator-mouse.swift drag "$out/host.png" 150,88,37 160 0
+  box drag 160 0
   echo "states: $(states)"
   [[ $(states) == *placed ]] && break
 done
 # 途中に置いて掴み直し、最後に目標へ着くこと。取消（idleへ戻る）や診断が混ざれば失敗
 [[ $(states) =~ ^idle\ (held\ dropped\ )+held\ placed$ ]]
+
+# 両手で広げる。拡縮を許す規則でだけ、大きくなる
+for rule in resize free; do
+  start boxcarry "box-carry: state idle" -rule $rule
+  before=$(box width)
+  box stretch 60
+  after=$(box width)
+  echo "$rule: width $before -> $after, states: $(states)"
+  [[ $(states) == "idle held dropped" ]]
+  if [ $rule = resize ]; then ((after * 100 > before * 115)); else ((after * 100 < before * 108)); fi
+done
+
+# 掴んだままホームへ戻ると、中断になり、場面が閉じる
+box leave 60 0
+sleep 10
+echo "states: $(states)"
+[[ $(states) == "idle held dropped held idle closed" ]]
 xcrun simctl terminate booted io.github.naki0227.spatial.boxcarry

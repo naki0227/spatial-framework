@@ -2,6 +2,12 @@
 // 使い方:
 //   swift simulator-mouse.swift drag <Macの画面.png> <r,g,b> <右へ引く量> <下へ引く量>
 //     その色の物をつまんで引く。量はMacの画面のポイント
+//   swift simulator-mouse.swift leave <Macの画面.png> <r,g,b> <右へ引く量> <下へ引く量>
+//     同じように引き、離す前にホームへ戻る
+//   swift simulator-mouse.swift stretch <Macの画面.png> <r,g,b> <指を広げる量>
+//     その色の物を両手でつまみ、左右へ広げる（Optionを押すと、反対側に2つ目の手が出る）
+//   swift simulator-mouse.swift width <Macの画面.png> <r,g,b>
+//     その色の物の、画面での幅を出す
 //   swift simulator-mouse.swift press <Macの画面.png> <r,g,b> <シミュレーターの画面.png> <x,y>
 //     シミュレーターの画面の x,y（左上が0,0、右下が1,1）を押す。
 //     Macの画面のどこに当たるかは、両方に映っている色の範囲から求める
@@ -9,14 +15,18 @@
 //     シミュレーターのホームボタン（⇧⌘H）を押す
 import AppKit
 
-let args = CommandLine.arguments
-if args.count == 2, args[1] == "home" {
+func home() {
     for down in [true, false] {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: 4, keyDown: down)! // 4はH
         event.flags = [.maskCommand, .maskShift]
         event.post(tap: .cghidEventTap)
         usleep(300_000)
     }
+}
+
+let args = CommandLine.arguments
+if args.count == 2, args[1] == "home" {
+    home()
     sleep(5)
     exit(0)
 }
@@ -53,27 +63,28 @@ func rank(_ values: [Int], _ part: Double) -> CGFloat { CGFloat(values[Int(Doubl
 
 let source = CGEventSource(stateID: .hidSystemState)
 var last = CGPoint.zero
+var flags: CGEventFlags = []
 func mouse(_ type: CGEventType, _ point: CGPoint) {
     let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)!
     // 作った信号には移動量が入らない。入れないと、掴めても動かない（実験10）
     event.setIntegerValueField(.mouseEventDeltaX, value: Int64((point.x - last.x).rounded()))
     event.setIntegerValueField(.mouseEventDeltaY, value: Int64((point.y - last.y).rounded()))
+    event.flags = flags
     event.post(tap: .cghidEventTap)
     last = point
 }
 
-guard args.count == 6 else { fatalError("see the usage at the top of this file") }
-let host = load(args[2])
-let seen = find(args[3], in: host)
-let scale = CGFloat(host.width) / CGDisplayBounds(CGMainDisplayID()).width
+func option(_ down: Bool) {
+    flags = down ? .maskAlternate : []
+    let event = CGEvent(keyboardEventSource: source, virtualKey: 58, keyDown: down)! // 58は左のOption
+    event.type = .flagsChanged
+    event.flags = flags
+    event.post(tap: .cghidEventTap)
+}
 
-// Macが混んでいて反応が遅れるので、間をあけてゆっくり動かす
-switch args[1] {
-case "drag":
-    let dx = Double(args[4])!, dy = Double(args[5])!
-    let from = CGPoint(x: rank(seen.xs, 0.5) / scale, y: rank(seen.ys, 0.5) / scale)
-    print("mouse: drag \(from) by \(dx), \(dy)")
-    mouse(.mouseMoved, from)
+/// 今の場所から、つまんだまま引く。Macが混んでいて反応が遅れるので、間をあけてゆっくり動かす。
+func pull(_ dx: CGFloat, _ dy: CGFloat) {
+    let from = last
     sleep(3)
     mouse(.leftMouseDown, from)
     sleep(5)
@@ -84,7 +95,38 @@ case "drag":
         usleep(150_000)
     }
     sleep(5)
+}
+
+guard args.count >= 4 else { fatalError("see the usage at the top of this file") }
+let host = load(args[2])
+let seen = find(args[3], in: host)
+let scale = CGFloat(host.width) / CGDisplayBounds(CGMainDisplayID()).width
+let center = CGPoint(x: rank(seen.xs, 0.5) / scale, y: rank(seen.ys, 0.5) / scale)
+
+switch args[1] {
+case "drag", "leave":
+    let dx = Double(args[4])!, dy = Double(args[5])!
+    print("mouse: \(args[1]) \(center) by \(dx), \(dy)")
+    mouse(.mouseMoved, center)
+    pull(dx, dy)
+    if args[1] == "leave" {
+        home()
+        sleep(5)
+    }
     mouse(.leftMouseUp, last)
+case "stretch":
+    print("mouse: stretch \(center) by \(args[4])")
+    mouse(.mouseMoved, center)
+    sleep(2)
+    option(true)
+    sleep(2)
+    mouse(.mouseMoved, CGPoint(x: center.x + 20, y: center.y))
+    pull(Double(args[4])!, 0)
+    mouse(.leftMouseUp, last)
+    option(false)
+case "width":
+    print(Int(rank(seen.xs, 0.95) - rank(seen.xs, 0.05)))
+    exit(0)
 case "press":
     let device = load(args[4])
     let same = find(args[3], in: device)
