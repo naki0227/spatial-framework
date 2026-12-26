@@ -1,10 +1,9 @@
-# Googleへの不具合報告（下書き）
+# Googleへの不具合報告
 
-状態: **未送信**。送るのは本人（Googleアカウントが要る）。
-送り先: [Issue TrackerのJetpack XR](https://issuetracker.google.com/issues/new?component=1689664&template=2070825)
+状態: **2026-12-27に本人が送信**（[600772913](https://issuetracker.google.com/issues/600772913)）。返事待ち。
 根拠: [実験09](../experiments/09-floor-height.md)
 
-下の英文をそのまま貼れる。再現用のアプリはこのリポジトリにある。
+下は送った英文のもと。再現用のアプリはこのリポジトリにある。
 
 ---
 
