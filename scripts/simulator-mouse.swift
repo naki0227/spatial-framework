@@ -5,7 +5,21 @@
 //   swift simulator-mouse.swift press <Macの画面.png> <r,g,b> <シミュレーターの画面.png> <x,y>
 //     シミュレーターの画面の x,y（左上が0,0、右下が1,1）を押す。
 //     Macの画面のどこに当たるかは、両方に映っている色の範囲から求める
+//   swift simulator-mouse.swift home
+//     シミュレーターのホームボタン（⇧⌘H）を押す
 import AppKit
+
+let args = CommandLine.arguments
+if args.count == 2, args[1] == "home" {
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: 4, keyDown: down)! // 4はH
+        event.flags = [.maskCommand, .maskShift]
+        event.post(tap: .cghidEventTap)
+        usleep(300_000)
+    }
+    sleep(5)
+    exit(0)
+}
 
 func load(_ path: String) -> CGImage {
     guard let file = try? Data(contentsOf: URL(fileURLWithPath: path)), let image = NSBitmapImageRep(data: file)?.cgImage
@@ -48,7 +62,6 @@ func mouse(_ type: CGEventType, _ point: CGPoint) {
     last = point
 }
 
-let args = CommandLine.arguments
 guard args.count == 6 else { fatalError("see the usage at the top of this file") }
 let host = load(args[2])
 let seen = find(args[3], in: host)
