@@ -16,7 +16,7 @@ Webと同じ `box-carry.ts` と `room.ts` を、JavaScriptCoreとRealityKitの�
 | 箱を両手でつまんで広げる（拡縮） | 大きくなった |
 | 箱を掴んだままホームへ戻る（取消） | 中断になり、場面が閉じた |
 
-ボタンの試験の間に、`Entity returned from EntityWrapper.makeEntity(context:) was already parented to another entity` という警告が、2回の実行の両方で出た。誰の部品についての警告かは分かっていない。
+起動の時に出る `Entity returned from EntityWrapper.makeEntity(context:) was already parented to another entity` という警告は、OSの掴みの部品によるもの（下の「警告の出どころ」）。
 
 ## 「開いた」と「映っている」は別に確かめる
 最初の画面には、窓だけが映り、箱も家具もなかった。アプリの記録では、場面は開いていた。場面を0.3 m上げ、0.6 m奥へずらすと映ったので、出ていなかったのではなく、手元の低い物が画面の枠から外れていた。
@@ -66,6 +66,21 @@ Androidでは、本当に何も映っていないことがあった（[実験09]
 | 同じ | 押した操作がアプリに届かない（4回のうち4回。押されたという記録がない） |
 
 マウスで操作すれば、Xcodeを通らない。箱とボタンを同じ方法で確かめられ、試験用のターゲットも要らなくなる。
+
+## 警告の出どころ
+`already parented to another entity` の警告は、「予期しない動作につながることがある」と続く。使い方の誤りかを、起動ごとに1か所だけ変えて調べた。
+
+| 場面に置く物 | 警告 |
+|---|---|
+| いまのアプリ | 出る |
+| 何も置かない、空の `Entity` だけ | 出ない |
+| 掴みの知らせの登録を外す、土台を別の `Entity` で包む | 出る |
+| 同じ家具から `ManipulationComponent` だけを外す | 出ない |
+| 箱1つに `ManipulationComponent.configureEntity` を1回呼ぶだけ | 出る（2回とも） |
+
+`ManipulationComponent` を標準の呼び方で付けただけで出るので、アダプターは変えない。表示と操作への影響は見つかっていない。visionOS 27.2のシミュレーターでの結果で、実機は未確認。
+
+最初は、アプリの出力から警告を数えて0件だった。この警告はOSのログに出るので、普段の出力には現れない。起動の時に環境変数 `SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=enable` を付けると、アプリの出力に混ざって読める。
 
 ## Macのrunnerで分かったこと
 - シミュレーターは、起動の直後にCPUを使い切る。その間に組み立てると、10分でも終わらなかった。先に組み立ててから起動すると、組み立ては1分前後で終わる。
