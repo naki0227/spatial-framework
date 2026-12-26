@@ -9,7 +9,8 @@ on:
       - examples/**
       - packages/**
       - spec/cases/**
-      - scripts/visionos-simulator.sh
+      - scripts/visionos-*.sh
+      - scripts/simulator-mouse.swift
       - scripts/has-color.mjs
       - .github/workflows/visionos.yml
   workflow_dispatch:
@@ -54,7 +55,7 @@ jobs:
         timeout-minutes: 20
   app:
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,7 +71,7 @@ jobs:
           -destination "$DESTINATION" -derivedDataPath "$RUNNER_TEMP/visionos/build" CODE_SIGNING_ALLOWED=NO
         timeout-minutes: 10
       - run: >-
-          xcodebuild build-for-testing -quiet -project examples/visionos/Samples.xcodeproj -scheme RoomLayout
+          xcodebuild build -quiet -project examples/visionos/Samples.xcodeproj -scheme RoomLayout
           -destination "$DESTINATION" -derivedDataPath "$RUNNER_TEMP/visionos/build" CODE_SIGNING_ALLOWED=NO
         timeout-minutes: 10
       - name: Boot the simulator
@@ -83,8 +84,5 @@ jobs:
       - run: scripts/visionos-simulator.sh "$RUNNER_TEMP/visionos" RoomLayout room room-layout "state " 125,48,35
       # 遅い時の手がかり。シミュレーターの起動後は、CPUの待ちが数百になる（実験10）
       - run: uptime; sysctl hw.ncpu; memory_pressure | tail -1; ps -Arco %cpu,time,rss,comm | sed -n 1,20p
-      - run: >-
-          xcodebuild test-without-building -project examples/visionos/Samples.xcodeproj -scheme RoomLayout
-          -destination "$DESTINATION" -derivedDataPath "$RUNNER_TEMP/visionos/build"
-          -parallel-testing-enabled NO -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO
+      - run: scripts/visionos-mouse.sh "$RUNNER_TEMP/visionos"
         timeout-minutes: 20
