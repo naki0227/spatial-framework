@@ -1,7 +1,7 @@
 # spatial-framework (working name)
 
 > **Status: prototype.** Two sample apps run from the same TypeScript in a web page, in WebXR, on Jetpack SceneCore and on visionOS (RealityKit).
-> This was checked only in an emulated WebXR runtime and against SceneCore's official test fakes. The Android XR app also runs in Google's emulator, where one hand grabbed the box and carried it to the target, and a gaze grab interrupted by the system was reported as cancelled. On visionOS, both apps appear in the simulator and their window buttons work, but grabbing was only simulated in tests. **Nothing has been verified on a real device.**
+> This was checked only in an emulated WebXR runtime and against SceneCore's official test fakes. The Android XR app also runs in Google's emulator, where one hand grabbed the box and carried it to the target, and a gaze grab interrupted by the system was reported as cancelled. On visionOS, both apps appear in the simulator, their window buttons work, and a mouse-driven pinch carried the box to the target. **Nothing has been verified on a real device.**
 
 An experiment in sharing one application codebase across spatial computing platforms (WebXR, visionOS, Android XR and later OpenXR devices) without flattening what each platform does well.
 
@@ -28,7 +28,7 @@ Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGE
 
 ## 日本語
 
-空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptのアプリ2つ（箱を運ぶ、部屋の模様替え）が、Webページ・WebXR・Android XR（SceneCore）・visionOS（RealityKit）で動きます。ただし**実機で確かめたことはありません**。Android XRのエミュレータでは、片手で箱を掴んで運べること、途中でホームへ行ったり、OSが入力を取り消したりすると元の場所へ戻ることを確かめました（[実験05](docs/experiments/05-xr-emulator.md)）。両手はまだです。visionOSのシミュレーターでは、表示と窓のボタンまで確かめました（[実験10](docs/experiments/10-visionos-simulator.md)）。掴む操作は、試験で模しただけです。
+空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptのアプリ2つ（箱を運ぶ、部屋の模様替え）が、Webページ・WebXR・Android XR（SceneCore）・visionOS（RealityKit）で動きます。ただし**実機で確かめたことはありません**。Android XRのエミュレータでは、片手で箱を掴んで運べること、途中でホームへ行ったり、OSが入力を取り消したりすると元の場所へ戻ることを確かめました（[実験05](docs/experiments/05-xr-emulator.md)）。両手はまだです。visionOSのシミュレーターでは、表示と窓のボタン、箱をつまんで目標まで運べることを確かめました（つまむ操作はマウスで代用。[実験10](docs/experiments/10-visionos-simulator.md)）。
 
 Viconなどの外部計測と、2D表示のグラスにも、Coreとは別の小さな口を用意しました（[ADR 0009](docs/adr/0009-tracking-and-glance.md)）。こちらも合成データで動かしただけです。
 
