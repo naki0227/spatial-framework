@@ -85,6 +85,6 @@ for _ in $(seq 6); do
   echo "states: $(states)"
   [[ $(states) == *placed ]] && break
 done
-xcrun simctl terminate booted io.github.naki0227.spatial.boxcarry
 # 途中に置いて掴み直し、最後に目標へ着くこと。取消（idleへ戻る）や診断が混ざれば失敗
 [[ $(states) =~ ^idle\ (held\ dropped\ )+held\ placed$ ]]
+xcrun simctl terminate booted io.github.naki0227.spatial.boxcarry

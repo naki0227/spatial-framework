@@ -130,15 +130,20 @@ final class BoxCarryTests {
         box.began()
         adapter.closed()
         await settle()
-        #expect(states == ["idle", "held", "idle"])
+        #expect(states == ["idle", "held", "idle", "closed"])
         #expect(adapter.body("e3") == nil)
+
+        host.run("reopen()")
+        await settle()
+        #expect(states.last == "idle")
+        #expect(diagnostics == [])
     }
 
     @Test("開けなければ、理由が届く")
     func refused() async throws {
         refusal = "the user cancelled"
         try await start("free")
-        #expect(states == [])
+        #expect(states == ["closed"])
         #expect(diagnostics.contains { $0.contains("OPEN_FAILED") && $0.contains("the user cancelled") })
     }
 }

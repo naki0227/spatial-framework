@@ -9,6 +9,8 @@ declare global {
   var hostReport: (kind: string, text: string) => void;
   var hostReceive: (json: string) => void;
   var start: (info: NativeInfo, rule: keyof typeof rules) => void;
+  /** 状態が "closed" の時に、もう一度開く。箱は最初の場所に戻る */
+  var reopen: () => void;
 }
 
 globalThis.start = (info, rule) => {
@@ -16,8 +18,20 @@ globalThis.start = (info, rule) => {
   globalThis.hostReceive = (json) => adapter.receive(json);
   const report = (code: string, message: string) => hostReport("diagnostic", `${code}: ${message}`);
   const world = new World(checked(adapter), (d) => report(d.code, d.message));
-  world.open("immersive").then(
-    (space) => boxCarry(space, rules[rule], (state) => hostReport("state", state)),
-    (error) => report("OPEN_FAILED", String(error)),
-  );
+  globalThis.reopen = () => {
+    world.open("immersive").then(
+      (space) => {
+        // 立体だけが閉じ、窓が残ることがある（visionOSでホームへ戻った時など）
+        space.onState = (state) => {
+          if (state === "closed") hostReport("state", state);
+        };
+        boxCarry(space, rules[rule], (state) => hostReport("state", state));
+      },
+      (error) => {
+        report("OPEN_FAILED", String(error));
+        hostReport("state", "closed");
+      },
+    );
+  };
+  reopen();
 };
