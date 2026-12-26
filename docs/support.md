@@ -27,7 +27,7 @@
 |---|---|---|
 | 物体と、2Dの窓の表示 | `emulated` | [10-visionos-simulator.md](../docs/experiments/10-visionos-simulator.md) |
 | 窓のボタン（Glance）の押下 | `emulated` | [10-visionos-simulator.md](../docs/experiments/10-visionos-simulator.md) |
-| 手で掴んで運ぶ | `simulated` | [BoxCarryTests.swift](../adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift) |
+| 手で掴んで運ぶ | `emulated` | [10-visionos-simulator.md](../docs/experiments/10-visionos-simulator.md) |
 | 机の面だけを動く制約 | `simulated` | [BoxCarryTests.swift](../adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift) |
 | 拡縮 | `simulated` | [BoxCarryTests.swift](../adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift) |
 | 入力の取消や画面の切り替えを中断にする | `simulated` | [BoxCarryTests.swift](../adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift) |

@@ -13,8 +13,8 @@
     },
     {
       "name": "手で掴んで運ぶ",
-      "level": "simulated",
-      "evidence": "adapters/realitykit/Tests/SpatialRealityKitTests/BoxCarryTests.swift"
+      "level": "emulated",
+      "evidence": "docs/experiments/10-visionos-simulator.md"
     },
     {
       "name": "机の面だけを動く制約",

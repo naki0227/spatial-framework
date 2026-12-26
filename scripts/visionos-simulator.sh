@@ -12,15 +12,15 @@ xcrun simctl launch --terminate-running-process --console-pty booted "$app" \
   -raise 0.3 -ahead 0.6 >"$out/$tag.log" 2>&1 &
 
 for _ in $(seq 60); do
-  grep -q "$tag: $ready" "$out/$tag.log" && break
+  grep -aq "$tag: $ready" "$out/$tag.log" && break
   sleep 1
 done
 sleep 20 # 立体は、窓より遅れて出る
 xcrun simctl io booted screenshot "$out/$tag.png"
 sips -Z 900 -s format bmp "$out/$tag.png" --out "$out/$tag.bmp" >/dev/null
 xcrun simctl terminate booted "$app" || true
-grep "$tag: " "$out/$tag.log" | cut -c1-300 || tail -20 "$out/$tag.log" | cut -c1-300
+grep -a "$tag: " "$out/$tag.log" | cut -c1-300 || tail -20 "$out/$tag.log" | cut -c1-300
 # 場面が開き、診断が1つも出ず、立体が本当に映っていること
-grep -q "$tag: $ready" "$out/$tag.log"
-if grep -q "$tag: \(diagnostic\|failed\)" "$out/$tag.log"; then exit 1; fi
+grep -aq "$tag: $ready" "$out/$tag.log"
+if grep -aq "$tag: \(diagnostic\|failed\)" "$out/$tag.log"; then exit 1; fi
 node scripts/has-color.mjs "$out/$tag.bmp" "$color"
