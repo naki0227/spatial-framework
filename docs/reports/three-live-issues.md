@@ -3,14 +3,21 @@
 状態: **未送信**。送るのは本人（GitHubアカウントが要る）。2件を別々に出す。
 送り先: [google/three-live の新しいissue](https://github.com/google/three-live/issues/new)
 CLA: 貢献の案内にはコードの提出での署名しか書かれておらず、issueについての記載は無い。
-根拠: [実験01](../experiments/01-existing-oss.md)の漏れ2・4。2026-12-27に、最新版の2.0.1で再現し直した（`comparisons/three-live/tools/report-repro.mjs`）。題名などの検索では、同じ報告は見つからなかった。
+根拠: [実験01](../experiments/01-existing-oss.md)の漏れ2・4。2026-12-27に、2.0.1で再現し直した（`comparisons/three-live/tools/report-repro.mjs`）。2026-12-30に、新しく出た2.1.0でも5つの場合とも同じ結果だった。題名などの検索では、同じ報告は見つからなかった。
 
----
+題名と本文は、枠の右上のボタンでコピーできる。
 
 ## 1件目
 
-**Title:** Grabbed meshes move in the wrong direction in WebXR AR when the placed model is rotated
+題名:
 
+```text
+Grabbed meshes move in the wrong direction in WebXR AR when the placed model is rotated
+```
+
+本文:
+
+````markdown
 **Summary**
 
 In WebXR AR, a grabbed mesh does not follow the hand correctly once the scene has been placed. Moving is only right when the placed model is not rotated. If the user faces another way when placing it, moving the hand to the right moves the mesh away from the user. Turning the hand swings the mesh far off.
@@ -38,23 +45,30 @@ https://github.com/naki0227/spatial-framework/blob/main/comparisons/three-live/t
 git clone https://github.com/naki0227/spatial-framework
 cd spatial-framework/comparisons/three-live
 npm ci --ignore-scripts
+npm install --ignore-scripts three-live@2.1.0
 CHROME=/path/to/chrome node tools/report-repro.mjs
 ```
 
 **Environment**
 
-three-live 2.0.1, headless Chromium with IWER 2.10.0 emulating a Quest 3, controller input. Not checked on a physical headset.
+three-live 2.1.0 and 2.0.1 (same result), headless Chromium with IWER 2.10.0 emulating a Quest 3, controller input. Not checked on a physical headset.
 
 **Possible fix**
 
 Convert the hand poses into model space before `startGrab`, `update` and `endGrab`. I have not tested a patch.
-
----
+````
 
 ## 2件目
 
-**Title:** Grab is not ended or reported when the input source disappears or the session is hidden
+題名:
 
+```text
+Grab is not ended or reported when the input source disappears or the session is hidden
+```
+
+本文:
+
+````markdown
 **Summary**
 
 In WebXR, if a controller disconnects or the session becomes hidden while a mesh is held, three-live keeps the mesh held and sends no event. When the input comes back with the trigger released, it sends a normal `xr-select-end`. An app cannot tell "the user let go here" from "tracking was lost", so an interrupted drag can be taken as a deliberate drop.
@@ -79,13 +93,15 @@ https://github.com/naki0227/spatial-framework/blob/main/comparisons/three-live/t
 git clone https://github.com/naki0227/spatial-framework
 cd spatial-framework/comparisons/three-live
 npm ci --ignore-scripts
+npm install --ignore-scripts three-live@2.1.0
 CHROME=/path/to/chrome node tools/report-repro.mjs
 ```
 
 **Environment**
 
-three-live 2.0.1, headless Chromium with IWER 2.10.0 emulating a Quest 3, controller input. Not checked on a physical headset.
+three-live 2.1.0 and 2.0.1 (same result), headless Chromium with IWER 2.10.0 emulating a Quest 3, controller input. Not checked on a physical headset.
 
 **Suggestion**
 
 End the grab when its input source disappears or the session stops being visible, and make it distinguishable from a normal release, for example with an `xr-select-cancel` event or a `reason` in the event detail.
+````
