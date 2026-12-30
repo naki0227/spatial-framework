@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-native/
+dist-site/
 # Gradleの生成物
 build/
 .gradle/

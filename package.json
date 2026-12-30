@@ -21,6 +21,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build examples/box-carry && vite build examples/box-guide && vite build examples/room-layout",
+    "build:site": "node scripts/build-site.mjs",
     "size": "node scripts/core-size.mjs",
     "build:native": "node scripts/build-native.mjs && node scripts/glb-to-usdz.mjs adapters/realitykit/build/assets spec/cases/box.glb",
     "dev": "vite examples/box-carry",

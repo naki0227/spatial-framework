@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>spatial-framework デモ</title>
+    <meta name="description" content="同じコードを、Webページ・WebXR・Android XR・visionOSで動かす試作のデモ" />
+    <style>
+      :root { color-scheme: light dark; --line: #c9d2da; --card: #fff; --ink: #1d2733; --sub: #4d5b68; --back: #eef1f4; --link: #14607a; }
+      @media (prefers-color-scheme: dark) {
+        :root { --line: #3a4753; --card: #1c252e; --ink: #e8edf2; --sub: #a9b6c2; --back: #12181e; --link: #7cc7e0; }
+      }
+      body { margin: 0; font: 16px/1.7 system-ui, sans-serif; color: var(--ink); background: var(--back); }
+      main { max-width: 42rem; margin: 0 auto; padding: 24px 16px 48px; }
+      h1 { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.3; }
+      h2 { margin: 32px 0 8px; font-size: 1.15rem; }
+      p { margin: 8px 0; }
+      a { color: var(--link); }
+      .note { color: var(--sub); }
+      .demos { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 12px; }
+      .demos a { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; text-decoration: none; }
+      .demos a:hover, .demos a:focus-visible { border-color: var(--link); }
+      .demos strong { display: block; color: var(--link); font-size: 1.1rem; }
+      li { margin: 4px 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>spatial-framework デモ</h1>
+      <p>1つのTypeScriptのコードを、Webページ・WebXR・Android XR・visionOSで動かす試作です。スマホやパソコンでは、指やマウスで動かせます。</p>
+      <p class="note"><strong>試作です。実機のヘッドセットでは、まだ確かめていません。</strong>確かめたのは、模擬環境・公式エミュレータ・シミュレーターだけです。</p>
+
+      <ul class="demos">
+        <li><a href="./box-carry/"><strong>箱を運ぶ</strong>オレンジの箱を、青い目標へ運びます。</a></li>
+        <li><a href="./room-layout/"><strong>部屋の模様替え</strong>家具を足して、動かして、並べます。配置はこの端末にだけ残ります。</a></li>
+        <li><a href="./box-guide/"><strong>グラスの案内</strong>位置を測れない眼鏡型の画面に「右へ 25 cm」と出す例です。箱の動きは作ったデータです。</a></li>
+        <li><a href="./box-guide/room.html"><strong>計測した箱</strong>同じ作ったデータを、立体で見ます。操作はありません。</a></li>
+      </ul>
+
+      <h2>ヘッドセットをお持ちの方へ</h2>
+      <p>Meta QuestやApple Vision Proなどのブラウザでこのページを開き、「箱を運ぶ」の「XRで開く」を押してください。試してほしいのは、次の4つです。</p>
+      <ol>
+        <li>箱を掴んで、青い目標へ運べるか（状態が placed になるか）</li>
+        <li>掴んでいる間、箱が手に付いてくるか</li>
+        <li>掴んだままホームへ戻ると、箱が元の場所へ戻るか</li>
+        <li>机の高さが、ちょうどよいか</li>
+      </ol>
+      <p><a href="https://github.com/naki0227/spatial-framework/issues/new?template=device-report.yml">結果を送る</a>（GitHubのアカウントが要ります。動かなかった報告も助かります）</p>
+      <p class="note">「XRで開く」が押せない場合、そのブラウザはWebXRに対応していません。iPhoneのSafariは、今のところ対応していません。</p>
+
+      <h2 lang="en">In English</h2>
+      <p lang="en">A prototype that runs one TypeScript codebase as a web page, in WebXR, on Android XR and on visionOS. Drag with a finger or a mouse, or press “XRで開く” (open in XR) on a headset. <strong>Not yet checked on any real headset</strong>, so <a href="https://github.com/naki0227/spatial-framework/issues/new?template=device-report.yml">reports</a> are welcome.</p>
+
+      <p class="note"><a href="https://github.com/naki0227/spatial-framework">ソースコードと資料</a>・<a href="./LICENSE.txt">ライセンス</a>・<a href="./three-LICENSE.txt">three.jsのライセンス</a></p>
+    </main>
+  </body>
+</html>
