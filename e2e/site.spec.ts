@@ -82,6 +82,8 @@ test("スマホの大きさで、部屋の家具がボタンに隠れず、指�
   expect(lamp.y).toBeGreaterThan(panel.y + panel.height);
   await drag(page, sofa, { x: sofa.x + 60, y: sofa.y });
   await expect.poll(layout).not.toBe(before);
+  // 指を離した直後のタップは、ブラウザが続けて触ったとみなし、クリックを出さない。人の速さに合わせる
+  await page.waitForTimeout(400);
   await page.getByRole("button", { name: "元に戻す" }).tap();
   await expect.poll(layout).toBe(before);
 });
