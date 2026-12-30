@@ -13,11 +13,20 @@ export default defineConfig({
       ...(executablePath ? { executablePath } : {}),
     },
   },
-  webServer: Object.entries({ "box-carry": 4173, "box-guide": 4174, "room-layout": 4175 }).map(
-    ([name, port]) => ({
-      command: `npx vite preview examples/${name} --port ${port} --strictPort`,
-      url: `http://localhost:${port}`,
+  webServer: [
+    ...Object.entries({ "box-carry": 4173, "box-guide": 4174, "room-layout": 4175 }).map(
+      ([name, port]) => ({
+        command: `npx vite preview examples/${name} --port ${port} --strictPort`,
+        url: `http://localhost:${port}`,
+        reuseExistingServer: !process.env.CI,
+      }),
+    ),
+    // 公開するページ。GitHub Pagesと同じく、下の階層に置いて試す
+    {
+      command:
+        "npx vite preview site --outDir ../dist-site --base /spatial-framework/ --port 4176 --strictPort",
+      url: "http://localhost:4176/spatial-framework/",
       reuseExistingServer: !process.env.CI,
-    }),
-  ),
+    },
+  ],
 });

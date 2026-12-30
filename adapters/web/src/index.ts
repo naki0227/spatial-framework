@@ -7,7 +7,7 @@ import type {
   PlatformAdapter,
   PresentationKind,
 } from "@spatial-framework/core";
-import { Color, WebGLRenderer } from "three";
+import { Color, MathUtils, WebGLRenderer } from "three";
 import type { XRPanel } from "./panel.ts";
 import { attachPointer } from "./pointer.ts";
 import { type Body, Scene3D } from "./scene.ts";
@@ -142,6 +142,7 @@ export class WebAdapter implements PlatformAdapter {
       // 開き直した場合もカメラは新しいので、canvasの大きさとは別に確かめる
       if (stage.camera.aspect !== w / h) {
         stage.camera.aspect = w / h;
+        stage.camera.fov = fieldOfView(w / h);
         stage.camera.updateProjectionMatrix();
       }
       renderer.render(stage.scene, stage.camera);
@@ -198,6 +199,12 @@ export class WebAdapter implements PlatformAdapter {
     });
     return () => session.end();
   }
+}
+
+/** 縦の視野 (度)。縦長の画面では広げ、横の端が切れないようにする。 */
+export function fieldOfView(aspect: number): number {
+  const half = Math.tan(MathUtils.degToRad(25)) * Math.max(1, 1.2 / aspect);
+  return MathUtils.radToDeg(2 * Math.atan(half));
 }
 
 /** 現実が見える方を優先する。visionOSのSafariのようにVRだけの環境もある。 */

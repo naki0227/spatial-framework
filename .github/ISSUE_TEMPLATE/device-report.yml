@@ -1,0 +1,32 @@
+name: 実機で試した結果 / Device report
+description: デモを実機で試した結果を送る。動かなかった報告も歓迎。Tell us how the demo behaved on a real device.
+title: "[device] "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: 機種 / Device
+      placeholder: Meta Quest 3, Apple Vision Pro, ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OSとブラウザの版 / OS and browser version
+      description: 分かる範囲で。 As far as you know.
+  - type: dropdown
+    id: carry
+    attributes:
+      label: 箱を掴んで目標へ運べたか / Could you grab the box and carry it to the target?
+      options:
+        - 運べた / Yes
+        - 掴めたが、うまく運べない / Grabbed, but carrying went wrong
+        - 掴めない / Could not grab
+        - XRで開けない / Could not open in XR
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 気づいたこと / Notes
+      description: 手への追従、机の高さ、ホームへ戻った時の箱の位置など。画像を付ける時は、部屋や人が写っていないか確かめてください。 Please check images for private surroundings.
