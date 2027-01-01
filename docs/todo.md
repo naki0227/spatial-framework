@@ -13,7 +13,7 @@
 - [x] three-liveへ、`RealityView` の中で `start()` しても毎コマの更新が始まらない不具合の直し（[#655](https://github.com/google/three-live/pull/655)）を出した。2027-01-01にマージ。Macの試験とシミュレーターで確認し、実機は未確認
 - [x] three-liveへ、visionOSの頭の位置の部品（[#656](https://github.com/google/three-live/pull/656)）を出した。2027-01-01にマージ。シミュレーターで確認し、頭を動かす試験と実機は未確認
 - [x] three-liveへ、visionOSの手の追跡を止めた後に再開できるようにする直し（[#657](https://github.com/google/three-live/pull/657)）を出した。2027-01-01にマージ。動作は実機でしか確かめられない
-- [ ] [#630](https://github.com/google/three-live/issues/630)で合意した順に小さなPRで出す: 場所の記憶（作成済み、本人の提出待ち）、その後にAndroid XRの面の制約と両手の拡縮。シミュレーターは場所の記憶に対応せず、開き直した時に戻るかは実機でしか確かめられない
+- [ ] [#630](https://github.com/google/three-live/issues/630)で合意した順に小さなPRで出す: 場所の記憶（[#660](https://github.com/google/three-live/pull/660)、返事待ち）、その後にAndroid XRの面の制約と両手の拡縮。シミュレーターは場所の記憶に対応せず、開き直した時に戻るかは実機でしか確かめられない
 - [x] three-liveへ、ヘッドセット専用の対応表（[#658](https://github.com/google/three-live/pull/658)）と、visionOSの面の検出の部品（[#659](https://github.com/google/three-live/pull/659)）を出した。2027-01-01にマージ。面の検出は単体試験だけで、本物の面は実機でしか確かめられない
 - [ ] Android XRの面の制約と両手の拡縮
 - [ ] デモのページから届く、実機の結果（issue）を `support.json` へ反映する
