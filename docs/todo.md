@@ -8,8 +8,9 @@
 
 ## 次にやること
 
-- [ ] three-liveへ、visionOSの掴み（`ManipulationComponent`）を出す（[ADR 0011](adr/0011-shift-to-contribution.md)）
-- [ ] その次に、Android XRの面の制約と両手の拡縮
+- [ ] three-liveへ、visionOSの掴み（`ManipulationComponent`）と、途中で見つけた入れ子の不具合の修正を出す。部品は完成し、シミュレーターで運ぶ・広げる・途中で抜けるを確認した。実機は未確認。方針は[three-live#630](https://github.com/google/three-live/issues/630)で合意済み
+- [ ] その次に、#630で合意した順に小さなPRで出す: ヘッドセット専用の対応表、頭の位置、面の検出、場所の記憶
+- [ ] Android XRの面の制約と両手の拡縮
 - [ ] デモのページから届く、実機の結果（issue）を `support.json` へ反映する
 - [ ] GLBの色を変える手段。必要なアプリが出たら（理由は実験04）
 - [ ] SceneCore: 利用者が原点を動かした後も、床に合わせ直す（今は開いた時だけ。実験09）。エミュレータでは原点を動かせず、試せない
