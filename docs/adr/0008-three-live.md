@@ -24,5 +24,5 @@ Three-Liveに、終わり方の区別とSceneCoreの移動の接続が入った�
 
 ## 経過（2027-01-01）
 - WebXRの位置ずれと中断の欠落は、報告した当日に直った（google/three-live#529、#530）。2.2.2で再現手順を流し、どちらも直ったことを確かめた。上の表の理由のうち、この2つはもう当たらない。
-- SceneCoreの移動の接続を、こちらから出した（google/three-live#615、レビュー待ち）。入れば、見直す条件がそろう。
+- SceneCoreの移動の接続を、こちらから出した（google/three-live#615、取り込み済み）。見直す条件がそろったので、[ADR 0011](0011-shift-to-contribution.md) で判断する。
 - Android XR向けの説明書の誤りを直した（google/three-live#611、取り込み済み）。
