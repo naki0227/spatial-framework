@@ -24,11 +24,15 @@ Two smaller parts sit beside the core. `packages/tracking` reads poses from an e
 
 The buttons in that sample are declared once and appear as HTML on the page, as a floating panel inside WebXR, as Android views in Android XR, and as SwiftUI buttons on visionOS.
 
-Try it with `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGENTS.md](AGENTS.md).
+**[Try the demos in your browser](https://naki0227.github.io/spatial-framework/)** (phones work too; the page is in Japanese). If you have a headset, [tell us how it went](https://github.com/naki0227/spatial-framework/issues/new?template=device-report.yml).
+
+To run it locally, use `npm ci --ignore-scripts && npm run dev`. Other commands are in [AGENTS.md](AGENTS.md).
 
 ## 日本語
 
 空間コンピューティング向けの共通化を、実装を通じて検証するプロジェクトです。現在は**試作の段階**です。同じTypeScriptのアプリ2つ（箱を運ぶ、部屋の模様替え）が、Webページ・WebXR・Android XR（SceneCore）・visionOS（RealityKit）で動きます。ただし**実機で確かめたことはありません**。Android XRのエミュレータでは、片手で箱を掴んで運べること、途中でホームへ行ったり、OSが入力を取り消したりすると元の場所へ戻ることを確かめました（[実験05](docs/experiments/05-xr-emulator.md)）。両手はまだです。visionOSのシミュレーターでは、表示と窓のボタン、箱をつまんで目標まで運べることを確かめました（つまむ操作はマウスで代用。[実験10](docs/experiments/10-visionos-simulator.md)）。
+
+**[ブラウザで試せます](https://naki0227.github.io/spatial-framework/)**（スマホでも動きます）。ヘッドセットをお持ちの方は、[結果を教えてください](https://github.com/naki0227/spatial-framework/issues/new?template=device-report.yml)。
 
 Viconなどの外部計測と、2D表示のグラスにも、Coreとは別の小さな口を用意しました（[ADR 0009](docs/adr/0009-tracking-and-glance.md)）。こちらも合成データで動かしただけです。
 

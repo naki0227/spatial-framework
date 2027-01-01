@@ -1,5 +1,7 @@
 # three-liveへの報告
 
+> **2026-12-30に2件とも直った。** 2.2.2で確かめた。以下は報告した時の記録。
+
 状態: **2026-12-30に本人が送信**（1件目・2件目の順に [#529](https://github.com/google/three-live/issues/529)・[#530](https://github.com/google/three-live/issues/530)）。返事待ち。
 CLA: 貢献の案内にはコードの提出での署名しか書かれておらず、issueについての記載は無い。
 根拠: [実験01](../experiments/01-existing-oss.md)の漏れ2・4。2026-12-27に、2.0.1で再現し直した（`comparisons/three-live/tools/report-repro.mjs`）。2026-12-30に、新しく出た2.1.0でも5つの場合とも同じ結果だった。題名などの検索では、同じ報告は見つからなかった。
