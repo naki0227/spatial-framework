@@ -4,8 +4,6 @@
 
 ## 本人の判断待ち
 
-- [ ] three-liveへ送った掴みの不具合2件（[#529](https://github.com/google/three-live/issues/529)・[#530](https://github.com/google/three-live/issues/530)）の返事
-- [ ] three-liveへコードも貢献するか。2件への反応を見てから決める。GoogleのCLAへの署名が要る
 - [ ] 広い空間に入れない不具合の、Googleからの返事（[600772913](https://issuetracker.google.com/issues/600772913)）
 
 ## 次にやること
