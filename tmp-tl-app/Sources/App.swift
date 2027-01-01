@@ -1,4 +1,5 @@
 import ARKit
+import QuartzCore
 import RealityKit
 import SwiftUI
 import ThreeLiveRuntime
@@ -26,27 +27,19 @@ struct Opener: View {
   @Environment(\.openImmersiveSpace) private var open
   var body: some View {
     Text("Place").task {
-      let step = ProcessInfo.processInfo.environment["STEP"] ?? "look"
-      say("== \(step): supported \(XRWorldAnchorSource.isSupported) needs \(WorldTrackingProvider.requiredAuthorizations) saved \(place.hasSavedPlace)")
-      place.capabilities = ThreeLiveCapabilities(sensors: true, storage: true)
-      head.capabilities = place.capabilities
-      place.onUpdate = { say("update \(f($0))") }
-      _ = await open(id: "room")
-      do { try await place.start(); try await head.start() } catch { say("start failed \(error)") }
-      try? await Task.sleep(for: .seconds(5)); say("found \(f(place.transform)) head \(head.headPose == nil ? "nil" : "ok")")
-      do {
-        if step == "save" || step == "move" {
-          var t = Transform(scale: [2, 2, 2], rotation: simd_quatf(angle: .pi / 6, axis: [0, 1, 0]), translation: step == "save" ? [1, 1, -2] : [-1, 0.5, -1])
-          if step == "move" { t.scale = [1, 1, 1] }
-          try await place.save(t.matrix); say("saved \(f(place.transform))")
-          try? await Task.sleep(for: .seconds(4)); say("later \(f(place.transform))")
-          place.stop(); say("stopped \(f(place.transform)) saved \(place.hasSavedPlace)")
-          try await place.start(); try? await Task.sleep(for: .seconds(4)); say("restarted \(f(place.transform))")
-        }
-        if step == "clear" { try await place.clear(); say("cleared \(f(place.transform)) saved \(place.hasSavedPlace)"); try? await Task.sleep(for: .seconds(2)) }
-      } catch { say("\(step) failed \(error)") }
-      let s = ARKitSession(); let w = WorldTrackingProvider(); try? await s.run([w]); try? await Task.sleep(for: .seconds(3))
-      say("system anchors \((w.allAnchors ?? []).count)"); say("done")
+      say("open \(await open(id: "room"))")
+      let s = ARKitSession(); let w = WorldTrackingProvider()
+      say("authorization \(await s.queryAuthorization(for: [.worldSensing]))")
+      say("ask \(await s.requestAuthorization(for: [.worldSensing]))")
+      do { try await s.run([w]) } catch { say("run \(error)") }
+      for i in 0..<6 {
+        try? await Task.sleep(for: .seconds(i < 2 ? 1 : 5))
+        var m = matrix_identity_float4x4; m.columns.3 = [0, 1, -1, 1]
+        let d = w.queryDeviceAnchor(atTimestamp: CACurrentMediaTime())
+        say("try \(i) state \(w.state) head tracked \(d?.isTracked ?? false)")
+        do { try await w.addAnchor(WorldAnchor(originFromAnchorTransform: m)); say("added, now \((w.allAnchors ?? []).count)"); break } catch { say("failed \(error.localizedDescription) code \((error as? WorldTrackingProvider.Error).map { "\($0.code)" } ?? "-")") }
+      }
+      say("done")
     }
   }
 }

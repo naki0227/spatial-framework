@@ -7,5 +7,5 @@ targets:
     platform: visionOS
     deploymentTarget: "26.0"
     sources: [Sources]
-    settings: {base: {GENERATE_INFOPLIST_FILE: YES, INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES, PRODUCT_BUNDLE_IDENTIFIER: io.github.naki0227.tmp.grabs, SWIFT_VERSION: "5.0"}}
+    settings: {base: {GENERATE_INFOPLIST_FILE: YES, INFOPLIST_KEY_NSWorldSensingUsageDescription: "Keeps models in place", INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES, PRODUCT_BUNDLE_IDENTIFIER: io.github.naki0227.tmp.grabs, SWIFT_VERSION: "5.0"}}
     dependencies: [{package: ThreeLive, product: ThreeLiveCompiler}]
