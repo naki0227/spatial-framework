@@ -4,7 +4,9 @@ AIエージェントと開発者向けの作業規則。
 
 ## 現在の段階
 
-試作と比較実験（Phase 3）。Core・Web・SceneCore・visionOSの試作が動く。Android XRはエミュレータで掴む操作まで、visionOSもシミュレーターで箱を運ぶところまで確認した。実機では何も確かめていない。CIの変更と機能の変更はコミットを分ける。
+主な開発は、three-liveへの貢献に移した（[ADR 0011](docs/adr/0011-shift-to-contribution.md)）。このリポジトリのCoreとアダプターには新しい機能を足さず、不具合と安全の直しだけを続ける。デモ、貢献の前の実験、Viconと2Dグラスの口は、ここで続ける。
+
+Core・Web・SceneCore・visionOSの試作が動く。Android XRはエミュレータで掴む操作まで、visionOSもシミュレーターで箱を運ぶところまで確認した。実機では何も確かめていない。CIの変更と機能の変更はコミットを分ける。
 
 ## 最初に読むもの
 

@@ -4,11 +4,12 @@
 
 ## 本人の判断待ち
 
-- [ ] [ADR 0011](adr/0011-shift-to-contribution.md): 主な開発をthree-liveへの貢献に移すか
 - [ ] 広い空間に入れない不具合の、Googleからの返事（[600772913](https://issuetracker.google.com/issues/600772913)）
 
 ## 次にやること
 
+- [ ] three-liveへ、visionOSの掴み（`ManipulationComponent`）を出す（[ADR 0011](adr/0011-shift-to-contribution.md)）
+- [ ] その次に、Android XRの面の制約と両手の拡縮
 - [ ] デモのページから届く、実機の結果（issue）を `support.json` へ反映する
 - [ ] GLBの色を変える手段。必要なアプリが出たら（理由は実験04）
 - [ ] SceneCore: 利用者が原点を動かした後も、床に合わせ直す（今は開いた時だけ。実験09）。エミュレータでは原点を動かせず、試せない
