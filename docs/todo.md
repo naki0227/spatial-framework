@@ -1,16 +1,14 @@
 # Todo
 
-更新: 2026-12-30（JST）
+更新: 2027-01-01（JST）
 
 ## 本人の判断待ち
 
-- [ ] three-liveへ送った掴みの不具合2件（[#529](https://github.com/google/three-live/issues/529)・[#530](https://github.com/google/three-live/issues/530)）の返事
-- [ ] three-liveへコードも貢献するか。2件への反応を見てから決める。GoogleのCLAへの署名が要る
 - [ ] 広い空間に入れない不具合の、Googleからの返事（[600772913](https://issuetracker.google.com/issues/600772913)）
 
 ## 次にやること
 
-- [ ] デモのページを公開する。リポジトリの Settings → Pages → Source で「GitHub Actions」を選ぶ（本人だけができる）。公開後にREADMEへ場所を書く
+- [ ] three-liveへ出したSceneCoreの接続（google/three-live#615）のレビューに応じる。入ったら、ADR 0008の見直す条件を判断する
 - [ ] デモのページから届く、実機の結果（issue）を `support.json` へ反映する
 - [ ] GLBの色を変える手段。必要なアプリが出たら（理由は実験04）
 - [ ] SceneCore: 利用者が原点を動かした後も、床に合わせ直す（今は開いた時だけ。実験09）。エミュレータでは原点を動かせず、試せない
