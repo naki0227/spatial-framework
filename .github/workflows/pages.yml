@@ -41,3 +41,11 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # Sourceが「Deploy from a branch」だと、GitHubがREADMEのページを作り、デモを上書きする
+      - name: Settings → Pages → Source が「GitHub Actions」かを確かめる
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "build_type: $type"
+          test "$type" = workflow
