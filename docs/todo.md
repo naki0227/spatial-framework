@@ -1,6 +1,6 @@
 # Todo
 
-更新: 2027-01-01（JST）
+更新: 2027-01-02（JST）
 
 ## 本人の判断待ち
 
@@ -16,6 +16,10 @@
 - [x] [#630](https://github.com/google/three-live/issues/630)で合意したvisionOSの部品を出し終えた。最後の場所の記憶（[#660](https://github.com/google/three-live/pull/660)）は2027-01-01にマージ。シミュレーターは場所の記憶に対応せず、開き直した時に戻るかは実機でしか確かめられない
 - [x] three-liveへ、場所の記憶の後片付け（[#698](https://github.com/google/three-live/pull/698)）、Android XRで物を面に置く機能（[#699](https://github.com/google/three-live/pull/699)）、AI向けの説明の直し（[#700](https://github.com/google/three-live/pull/700)）を出した。2027-01-02にマージ。実機は未確認
 - [x] three-liveへ、Android XRの両手の拡縮（[#705](https://github.com/google/three-live/pull/705)）、visionOSで物を面に置く機能（[#706](https://github.com/google/three-live/pull/706)）、AI向けの説明書の直し（[#707](https://github.com/google/three-live/pull/707)、[#710](https://github.com/google/three-live/pull/710)）を出した。2027-01-02にマージ。実機は未確認
+- [x] three-liveへ、AI向けの説明書の数字の直し（[#711](https://github.com/google/three-live/pull/711)）を出した。2027-01-02にマージ
+- [x] three-liveで、実寸の模様替え（`examples/room-makeover`）を作った。模擬環境で確認し、実機は未確認（[実験11](experiments/11-room-makeover.md)）
+- [ ] three-liveへ、模様替えで見つけた不具合の直しを出す: 素材が複数ある物を掴むとばらばらになる、`<three-live>` のARで床に吸い付けると25 cm沈む
+- [ ] three-liveへ、スマホのARで物を1つずつ指で動かす機能を、先にissueで相談する
 - [ ] three-liveの実機の確認を待つ（担当者がAndroid XRで、両手の拡縮の感触を見る予定）。違和感があれば直す
 - [x] three-liveへ、ヘッドセット専用の対応表（[#658](https://github.com/google/three-live/pull/658)）と、visionOSの面の検出の部品（[#659](https://github.com/google/three-live/pull/659)）を出した。2027-01-01にマージ。面の検出は単体試験だけで、本物の面は実機でしか確かめられない
 - [ ] Android XRの面の制約と両手の拡縮
@@ -26,6 +30,7 @@
 
 ## 要確認（実機・エミュレータ）
 
+- [ ] 模様替え: AndroidのスマホとiPhoneで、カメラで置けるか、大きさが実物どおりか。Androidでは家具を1つずつ指で動かせるか（実験11）
 - [ ] SceneCore: 実機でも、`MovableComponent` と一緒に付けた `InteractableComponent` で取消を拾えるか（エミュレータでは拾えた。実験05）
 - [ ] SceneCore: 視線で動かすと手より手前で止まる理由。実機でも同じか（実験05）
 - [ ] SceneCore: 両手の拡縮。2つの手の入力が同じ物体に届くか、視線とピンチで片手と両手が切り替わる間隔（今は200 msまで待つ）
