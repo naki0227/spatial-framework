@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ほこりとり60（three-live版）</title>
+    <style>
+      :root { --ink: #4a4458; --tape: #fffdf8; --line: #d8cfe0; --main: #6f6188; }
+      * { box-sizing: border-box; }
+      body { margin: 0; height: 100dvh; overflow: hidden; font: 16px/1.6 "Hiragino Maru Gothic ProN", ui-rounded, system-ui, sans-serif; color: var(--ink); background: #e9e3ea; }
+      three-live { position: absolute; inset: 0; display: block; background: #e9e3ea; }
+      #hud { position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; background: transparent; }
+      #hud > * { position: absolute; }
+      /* 残り時間は、ほこりを取る粘着シートの長さで見せる */
+      #tape { top: max(12px, env(safe-area-inset-top)); left: 50%; width: min(70vw, 340px); height: 40px; transform: translateX(-50%); }
+      #sheet { height: 100%; transform-origin: left; background: repeating-linear-gradient(115deg, transparent 0 13px, rgb(216 207 224 / 0.45) 13px 15px), var(--tape); border-right: 2px dashed var(--line); box-shadow: 0 2px 6px rgb(74 68 88 / 0.18); }
+      #seconds { position: absolute; left: -14px; top: -6px; display: grid; place-items: center; width: 52px; height: 52px; border: 7px solid #e7dcc8; border-radius: 50%; background: #c9b797; font-weight: 700; font-variant-numeric: tabular-nums; }
+      #score { top: calc(max(12px, env(safe-area-inset-top)) + 46px); left: 0; right: 0; margin: 0; text-align: center; font-size: 2.2rem; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
+      #combo { top: calc(max(12px, env(safe-area-inset-top)) + 92px); left: 0; right: 0; margin: 0; text-align: center; font-weight: 700; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
+      #card { left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); width: min(calc(100vw - 32px), 360px); padding: 18px 20px 20px; text-align: center; transform: translateX(-50%); pointer-events: auto; background: var(--tape); border-radius: 4px 4px 14px 14px; border-top: 3px dashed var(--line); box-shadow: 0 6px 20px rgb(74 68 88 / 0.22); }
+      #title { margin: 0; font-size: 1.35rem; line-height: 1.4; }
+      #total { margin: 0; font-size: 2.6rem; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+      #lines { margin: 6px 0 14px; padding: 0; list-style: none; }
+      #card div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+      button { min-height: 48px; padding: 0 20px; font: inherit; font-weight: 700; color: var(--ink); background: #fff; border: 1px solid #b9aec6; border-radius: 24px; }
+      button:disabled { opacity: 0.45; }
+      button:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+      #start { color: #fff; background: var(--main); border-color: var(--main); }
+      #mute, #leave { top: max(12px, env(safe-area-inset-top)); min-height: 44px; padding: 0 12px; font-size: 0.85rem; pointer-events: auto; }
+      #mute { right: 10px; }
+      #leave { left: 10px; }
+      [hidden] { display: none !important; }
+      @media (max-width: 560px) { #tape { left: 34px; width: calc(100vw - 130px); transform: none; } #leave { top: calc(max(12px, env(safe-area-inset-top)) + 50px); } }
+    </style>
+  </head>
+  <body>
+    <three-live
+      id="view"
+      capabilities="scripts sensors camera external_handoff"
+      disable-zoom
+      disable-pan
+      camera-target="0m -0.1m -0.3m"
+      camera-orbit="0deg 56deg 3.4m"
+      field-of-view="44deg"
+      shadow-intensity="0.5"
+      interaction-prompt="none"
+      xr-mode="ar"
+      ar
+      ar-scale="fixed"
+      ar-modes="webxr"
+      alt="部屋の床に、ほこりたちがいる"
+    ><span slot="ar-button" hidden></span></three-live>
+    <div id="hud">
+      <div id="tape" hidden><div id="sheet"></div><span id="seconds"></span></div>
+      <p id="score" hidden></p>
+      <p id="combo"></p>
+      <button type="button" id="leave" hidden>カメラを閉じる</button>
+      <button type="button" id="mute" aria-pressed="false">音を消す</button>
+      <section id="card">
+        <h1 id="title">ほこりとり60</h1>
+        <p id="total" hidden></p>
+        <ul id="lines" role="status"><li>読み込んでいます</li></ul>
+        <div>
+          <button type="button" id="start" disabled>はじめる</button>
+          <button type="button" id="ar" disabled>カメラで自分の部屋で遊ぶ</button>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

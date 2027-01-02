@@ -19,7 +19,9 @@
 - [x] three-liveへ、AI向けの説明書の数字の直し（[#711](https://github.com/google/three-live/pull/711)）を出した。2027-01-02にマージ
 - [x] three-liveで、実寸の模様替え（`examples/room-makeover`）を作った。模擬環境のほか、iPhoneの実機でカメラで置けた。Androidのスマホとヘッドセットの実機は未確認（[実験11](experiments/11-room-makeover.md)）
 - [x] three-liveへ、`<three-live>` のARで床に吸い付けると25 cm沈む不具合の直し（[#712](https://github.com/google/three-live/pull/712)）を出した。2027-01-02にマージ。模擬環境で確認し、実機は未確認
-- [ ] three-liveへ、素材が複数ある物を掴むとばらばらになる不具合（[#713](https://github.com/google/three-live/issues/713)）の直しを出す。担当者の勧めた方針（表示の中心部分で1つの物にまとめる）で作り、試験は合格。本人がPRを出すのを待っている
+- [ ] 1つのコードのゲーム「ほこりとり60」（`examples/dust-game`、[実験12](experiments/12-dust-game.md)）。Web版は動いた。次はiPhoneアプリ、その次にAndroidアプリ
+- [ ] ゲームの結果を持って、three-liveがアプリ丸ごとの「1つのコード」を目指すのかを担当者に聞く
+- [ ] three-liveへ、素材が複数ある物を掴むとばらばらになる不具合（[#713](https://github.com/google/three-live/issues/713)）の直し（[#719](https://github.com/google/three-live/pull/719)）を出した。返事待ち
 - [ ] three-liveへ、スマホのARで物を1つずつ指で動かす機能を、先にissueで相談する
 - [ ] three-liveの実機の確認を待つ（担当者がAndroid XRで、両手の拡縮の感触を見る予定）。違和感があれば直す
 - [x] three-liveへ、ヘッドセット専用の対応表（[#658](https://github.com/google/three-live/pull/658)）と、visionOSの面の検出の部品（[#659](https://github.com/google/three-live/pull/659)）を出した。2027-01-01にマージ。面の検出は単体試験だけで、本物の面は実機でしか確かめられない
@@ -31,6 +33,7 @@
 
 ## 要確認（実機・エミュレータ）
 
+- [ ] ほこりとり60: スマホのブラウザで遊べるか、音の感じ、難しさ。Androidではカメラの中でも遊べるか（実験12）
 - [ ] 模様替え: Androidのスマホでカメラで置けるか、大きさが実物どおりか（iPhoneは確認済み）。Androidでは家具を1つずつ指で動かせるか（実験11）
 - [ ] SceneCore: 実機でも、`MovableComponent` と一緒に付けた `InteractableComponent` で取消を拾えるか（エミュレータでは拾えた。実験05）
 - [ ] SceneCore: 視線で動かすと手より手前で止まる理由。実機でも同じか（実験05）

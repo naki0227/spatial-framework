@@ -19,6 +19,7 @@ export default defineConfig({
       "box-guide": 4174,
       "room-layout": 4175,
       "room-makeover": 4177,
+      "dust-game": 4178,
     }).map(([name, port]) => ({
       command: `npx vite preview examples/${name} --port ${port} --strictPort`,
       url: `http://localhost:${port}`,

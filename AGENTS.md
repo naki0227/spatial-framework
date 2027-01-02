@@ -42,7 +42,7 @@ Core・Web・SceneCore・visionOSの試作が動く。Android XRはエミュレ�
 | 公開してはいけないもの・依存ライセンス・対応表の検査 | `npm run check:repo` |
 | 対応表（`docs/support.md`）を `adapters/*/support.json` から作り直す | `npm run support` |
 | 実ブラウザとWebXR模擬環境 | `npm run build && npm run build:site && npm run e2e`（手元のChromiumを使うなら `CHROMIUM_PATH`） |
-| 画面で試す | `npm run dev`（箱を運ぶ）、`npm run dev:room`（部屋の模様替え）、`npm run dev:guide`（計測とグラス） |
+| 画面で試す | `npm run dev`（箱を運ぶ）、`npm run dev:room`（部屋の模様替え）、`npm run dev:dust`（ほこりとり60）、`npm run dev:guide`（計測とグラス） |
 | 公開するデモのページ（`dist-site/`） | `npm run build:site`。mainに入ると `pages.yml` が公開する |
 | Viconの橋渡し（Python 3） | `npm run test:vicon` |
 | SceneCoreとAndroidアプリ（JDK 21、Android SDK 36） | `npm run build:native && cd adapters/scenecore && ./gradlew testDebugUnitTest lintRelease assembleRelease` |

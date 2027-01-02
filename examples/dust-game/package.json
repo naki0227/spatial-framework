@@ -1,0 +1,11 @@
+{
+  "name": "@spatial-framework/example-dust-game",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "three": "0.188.0",
+    "three-live": "2.3.1"
+  }
+}
