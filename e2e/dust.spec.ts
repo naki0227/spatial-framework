@@ -3,6 +3,11 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { expect, type Page, test } from "./test.ts";
 
 declare const IWER: typeof Iwer;
+declare global {
+  interface Window {
+    findNearest: typeof findNearest;
+  }
+}
 
 test.use({ baseURL: "http://localhost:4178" });
 // それぞれ別のページなので、同時に走らせて待ちを減らす
@@ -17,16 +22,16 @@ async function ready(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: "はじめる" })).toBeEnabled({ timeout: 20_000 });
 }
 const score = async (page: Page) => Number(await page.locator("#score").textContent());
-/** 絵の中で一番手前にいるほこりの、見た目の真ん中。規則の側の記録ではなく、描いている物を見る。 */
-const nearest = (page: Page) =>
-  page.evaluate(() => {
-    const meshes = document.querySelector("three-live")?.viewer?.meshes ?? [];
-    const [m] = meshes
-      .filter((m) => /^(puff|hop|big)-/.test(m.name ?? "") && (m.transform[5] ?? 0) > 0.08)
-      .sort((a, b) => (b.transform[14] ?? 0) - (a.transform[14] ?? 0));
-    const at = (i: number) => m?.transform[i] ?? 0;
-    return m ? ([at(12), at(13) + at(5), at(14)] as const) : undefined;
-  });
+/** 絵の中で一番手前にいるほこりの、見た目の真ん中。規則の側の記録ではなく、描いている物を見る。ページの中で動く。 */
+function findNearest(): readonly [number, number, number] | undefined {
+  const meshes = document.querySelector("three-live")?.viewer?.meshes ?? [];
+  const [m] = meshes
+    .filter((m) => /^(puff|hop|big)-/.test(m.name ?? "") && (m.transform[5] ?? 0) > 0.08)
+    .sort((a, b) => (b.transform[14] ?? 0) - (a.transform[14] ?? 0));
+  const at = (i: number) => m?.transform[i] ?? 0;
+  return m && [at(12), at(13) + at(5), at(14)];
+}
+const nearest = (page: Page) => page.evaluate(findNearest);
 /** ほこりが出てくるまで待つ。 */
 async function dust(page: Page) {
   await expect.poll(() => nearest(page), { timeout: 10_000 }).toBeTruthy();
@@ -109,43 +114,42 @@ test("ARで床に置き、引き金で始めて、ほこりを取る", async ({ 
   expect(names).toContain("puff-0");
   expect(names).not.toContain("floor");
 
-  /** 置いた場所から見た点を、その1 m上・1 m手前から指して、引き金を引く。 */
-  const pull = async (at: readonly [number, number, number]) => {
-    for (const trigger of [0, 1, 0]) {
-      await page.evaluate(
-        ([[x, y, z], trigger]) => {
-          const root = document.querySelector("three-live")?.viewer?.modelRootMatrix;
-          const hand = window.device.controllers.right;
-          if (!root || !hand) throw new Error("ARが開いていない");
-          const on = (i: number) =>
-            (root[i] ?? 0) * x +
-            (root[i + 4] ?? 0) * y +
-            (root[i + 8] ?? 0) * z +
-            (root[i + 12] ?? 0);
-          // three-liveは目の高さ（1.6 m）を0とする
-          hand.position.set(on(0), on(1) + 1.6 + 1, on(2) + 1);
-          hand.quaternion.set(-Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
-          hand.updateButtonValue("trigger", trigger);
-        },
-        [at, trigger] as const,
-      );
-      // 引き金の動きは、次のコマで伝わる
-      await page.evaluate(
-        () =>
-          new Promise<void>((done) => {
-            const session = window.device.activeSession;
-            session?.requestAnimationFrame(() => session.requestAnimationFrame(() => done()));
-          }),
-      );
-    }
-  };
-  await pull([0, 0, 0]);
+  await page.evaluate(`window.findNearest = ${findNearest}`);
+  /**
+   * 置いた場所の真ん中か、一番手前のほこりを、その1 m上・1 m手前から指して、引き金を引いて離す。
+   * 遅いCIでは1コマの間にほこりが大きく動くので、狙いを付けるのと離すのを、同じコマの中で行う。
+   */
+  const pull = (target: "middle" | "nearest") =>
+    page.evaluate(async (target) => {
+      const session = window.device.activeSession;
+      const hand = window.device.controllers.right;
+      if (!session || !hand) throw new Error("ARが開いていない");
+      /** 次のコマの処理が、全部終わるまで待つ */
+      const frame = () =>
+        new Promise<void>((done) => session.requestAnimationFrame(() => setTimeout(done)));
+      hand.updateButtonValue("trigger", 1);
+      await frame();
+      const root = document.querySelector("three-live")?.viewer?.modelRootMatrix;
+      const [x, y, z] = (target === "nearest" && window.findNearest()) || [0, 0, 0];
+      const on = (i: number) =>
+        (root?.[i] ?? 0) * x +
+        (root?.[i + 4] ?? 0) * y +
+        (root?.[i + 8] ?? 0) * z +
+        (root?.[i + 12] ?? 0);
+      // three-liveは目の高さ（1.6 m）を0とする
+      hand.position.set(on(0), on(1) + 1.6 + 1, on(2) + 1);
+      hand.quaternion.set(-Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
+      hand.updateButtonValue("trigger", 0);
+      await frame();
+    }, target);
+  await pull("middle");
   await expect(page.locator("#lines")).toContainText("もう一度押すと始まる");
   await state(page, "ready");
-  await pull([0, 0, 0]);
+  await pull("middle");
   await state(page, "playing");
   await expect(async () => {
-    await pull(await dust(page));
+    await dust(page);
+    await pull("nearest");
     await expect.poll(() => score(page), { timeout: 500 }).toBeGreaterThan(0);
   }).toPass({ timeout: 15_000 });
 
