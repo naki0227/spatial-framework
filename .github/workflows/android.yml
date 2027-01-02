@@ -59,7 +59,7 @@ jobs:
           until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 5; done
           adb shell getprop ro.build.fingerprint
       - run: scripts/android-emulator.sh "$RUNNER_TEMP/android"
-        timeout-minutes: 12
+        timeout-minutes: 16
       # エミュレータごと落ちることがある。アプリの側の記録は残らないので、こちらを見る
       - if: failure()
         run: |

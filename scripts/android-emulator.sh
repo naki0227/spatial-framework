@@ -19,10 +19,16 @@ shot() { adb exec-out screencap -p >"$out/$1.png"; }
 adb install -r examples/dust-game/android/build/outputs/apk/debug/dust-game-debug.apk
 adb logcat -c
 adb shell am start -W -n "$app/.MainActivity" --ez demo true
-# アプリは、ほこりが初めて近くに来た所で15秒止まる。遅いエミュレータでも同じ場面が写る
+# アプリは、ほこりが初めて近くに来た所で60秒止まる。遅いエミュレータでも同じ場面が写る
 wait_for "near" 180
-shot playing
-wait_for "state over" 320
+# 遅いエミュレータでは、最初の絵が出るのも遅い。じゅうたんの色が出るまで撮り直す（出なければ下の検査で失敗する）
+for _ in $(seq 10); do
+  shot playing
+  convert "$out/playing.png" -resize 900x900 -type TrueColor "BMP3:$out/playing.bmp"
+  node scripts/has-color.mjs "$out/playing.bmp" 201,214,220 && break
+  sleep 3
+done
+wait_for "state over" 480
 sleep 2
 shot over
 record
@@ -30,7 +36,6 @@ grep -a "DustGame\|AndroidRuntime" "$log" | cut -c1-300
 if grep -aqE "AndroidRuntime|failed" "$log"; then exit 1; fi
 # 最後まで進み、押した所が本当に当たって、点が入っていること
 grep -aqE "state over score [1-9]" "$log"
-convert "$out/playing.png" -resize 900x900 -type TrueColor "BMP3:$out/playing.bmp"
 # r=じゅうたん f=床 p=ほこり h=はねるほこり e=目 b=棚 w=白 v=壁
 node scripts/screen-map.mjs "$out/playing.bmp" r=201,214,220 f=230,216,195 p=205,192,214 h=222,200,155 \
   e=74,68,88 b=180,163,138 w=255,255,255 v=200,192,200
