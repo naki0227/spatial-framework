@@ -39,8 +39,12 @@ async function dust(page: Page) {
   if (!found) throw new Error("ほこりがない");
   return found;
 }
+/**
+ * 一番手前のほこりを押す。遅いCIでは、狙いを付けてから押すまでの間にほこりが動いて外れるので、
+ * 両方をページの中で続けて行う。その場所で一番上にある物を押すので、紙やボタンに隠れていれば届かない。
+ */
 async function tap(page: Page): Promise<void> {
-  const at = await dust(page);
+  await dust(page);
   const v = await page.evaluate(() => {
     const view = document.querySelector("three-live");
     if (!view) throw new Error("表示がない");
@@ -53,8 +57,25 @@ async function tap(page: Page): Promise<void> {
   camera.position.setFromSphericalCoords(v.radius, v.phi, v.theta).add(target);
   camera.lookAt(target);
   camera.updateMatrixWorld();
-  const p = new Vector3(...at).project(camera);
-  await page.mouse.click(((p.x + 1) / 2) * v.width, ((1 - p.y) / 2) * v.height);
+  const toScreen = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse).elements;
+  await page.evaluate(`window.findNearest = ${findNearest}`);
+  await page.evaluate((m) => {
+    const at = window.findNearest();
+    if (!at) return;
+    const row = (i: number) =>
+      (m[i] ?? 0) * at[0] + (m[i + 4] ?? 0) * at[1] + (m[i + 8] ?? 0) * at[2] + (m[i + 12] ?? 0);
+    const clientX = ((row(0) / row(3) + 1) / 2) * innerWidth;
+    const clientY = ((1 - row(1) / row(3)) / 2) * innerHeight;
+    document.elementFromPoint(clientX, clientY)?.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        clientX,
+        clientY,
+        isPrimary: true,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }, toScreen);
 }
 
 for (const [name, viewport] of [
@@ -70,7 +91,11 @@ for (const [name, viewport] of [
     await expect(page.locator("#card")).toBeHidden();
     await expect(async () => {
       await tap(page);
-      await expect.poll(() => score(page), { timeout: 500 }).toBeGreaterThan(0);
+      // 点の文字は次のコマで変わる。秒で待つと、読むだけで時間切れになるほど遅いCIで失敗する
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      expect(await score(page)).toBeGreaterThan(0);
     }).toPass({ timeout: 15_000 });
   });
 
@@ -140,6 +165,8 @@ test("ARで床に置き、引き金で始めて、ほこりを取る", async ({ 
       hand.position.set(on(0), on(1) + 1.6 + 1, on(2) + 1);
       hand.quaternion.set(-Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
       hand.updateButtonValue("trigger", 0);
+      // 離したことが届くコマと、点の文字が変わるコマ
+      await frame();
       await frame();
     }, target);
   await pull("middle");
@@ -150,7 +177,7 @@ test("ARで床に置き、引き金で始めて、ほこりを取る", async ({ 
   await expect(async () => {
     await dust(page);
     await pull("nearest");
-    await expect.poll(() => score(page), { timeout: 500 }).toBeGreaterThan(0);
+    expect(await score(page)).toBeGreaterThan(0);
   }).toPass({ timeout: 15_000 });
 
   await page.evaluate(() => window.device.activeSession?.end());

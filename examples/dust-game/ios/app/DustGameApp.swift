@@ -72,6 +72,7 @@ private struct CardView: View {
     let card: Frame.Card
     let main: Color
     let paper: Color
+    @State private var showsLicenses = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -86,10 +87,25 @@ private struct CardView: View {
             if !model.camera && GameView.hasCamera {
                 Button("カメラで自分の部屋で遊ぶ") { Task { await model.openCamera() } }.bold().frame(minHeight: 44)
             }
+            if model.now?.state == "ready" {
+                Button("ライセンス") { showsLicenses = true }.font(.footnote).frame(minHeight: 44)
+            }
         }
         .padding(18)
         .frame(maxWidth: 360)
         .background(paper, in: RoundedRectangle(cornerRadius: 14))
         .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
+        .sheet(isPresented: $showsLicenses) {
+            NavigationStack {
+                ScrollView { Text(Self.licenses).font(.footnote).textSelection(.enabled).padding() }
+                    .navigationTitle("ライセンス")
+                    .toolbar { Button("閉じる") { showsLicenses = false } }
+            }
+        }
+    }
+
+    private static var licenses: String {
+        Bundle.main.url(forResource: "licenses", withExtension: "txt")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
     }
 }

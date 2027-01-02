@@ -1,6 +1,6 @@
 // 画面の下半分に、指定した色の物が映っているかを確かめる。アプリが「開いた」と言っても、
 // 何も映っていないことがあるため（docs/experiments/09-floor-height.md）。
-// 使い方: node scripts/has-color.mjs <画面.bmp> <r,g,b>
+// 使い方: node scripts/has-color.mjs <画面.bmp> <r,g,b> [最低の割合。小さい物を探す時に下げる]
 import { readFileSync } from "node:fs";
 
 const NEAR = 30;
@@ -27,9 +27,9 @@ export function share(bmp, color) {
   return found / all;
 }
 
-const [file, color] = process.argv.slice(2);
+const [file, color, least = ENOUGH] = process.argv.slice(2);
 if (import.meta.main && file && color) {
   const seen = share(readFileSync(file), color.split(",").map(Number));
-  console.log(`${color}: ${(seen * 100).toFixed(1)}% of the lower half`);
-  if (seen < ENOUGH) process.exit(1);
+  console.log(`${color}: ${(seen * 100).toFixed(2)}% of the lower half`);
+  if (seen < Number(least)) process.exit(1);
 }
