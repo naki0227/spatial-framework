@@ -9,12 +9,13 @@
 ## 次にやること
 
 - [x] three-liveへ、入れ子の不具合の修正（[#649](https://github.com/google/three-live/pull/649)）とvisionOSの掴み（[#650](https://github.com/google/three-live/pull/650)）を出した。どちらも2027-01-01にマージ。シミュレーターで確認し、実機は未確認
-- [ ] three-liveの[#631](https://github.com/google/three-live/pull/631)（空間のパネル）の本体へのマージを待つ。レビューで見つけた残り2件の直し（[#663](https://github.com/google/three-live/pull/663)）は、2027-01-01に#631の枝へ取り込まれた。[#651](https://github.com/google/three-live/pull/651)と[#654](https://github.com/google/three-live/pull/654)も2027-01-01にマージ
+- [x] three-liveの[#631](https://github.com/google/three-live/pull/631)（空間のパネル）は、2027-01-01に本体へマージされた。レビューで見つけた残り2件の直し（[#663](https://github.com/google/three-live/pull/663)）は、2027-01-01に#631の枝へ取り込まれた。[#651](https://github.com/google/three-live/pull/651)と[#654](https://github.com/google/three-live/pull/654)も2027-01-01にマージ
 - [x] three-liveへ、`RealityView` の中で `start()` しても毎コマの更新が始まらない不具合の直し（[#655](https://github.com/google/three-live/pull/655)）を出した。2027-01-01にマージ。Macの試験とシミュレーターで確認し、実機は未確認
 - [x] three-liveへ、visionOSの頭の位置の部品（[#656](https://github.com/google/three-live/pull/656)）を出した。2027-01-01にマージ。シミュレーターで確認し、頭を動かす試験と実機は未確認
 - [x] three-liveへ、visionOSの手の追跡を止めた後に再開できるようにする直し（[#657](https://github.com/google/three-live/pull/657)）を出した。2027-01-01にマージ。動作は実機でしか確かめられない
 - [x] [#630](https://github.com/google/three-live/issues/630)で合意したvisionOSの部品を出し終えた。最後の場所の記憶（[#660](https://github.com/google/three-live/pull/660)）は2027-01-01にマージ。シミュレーターは場所の記憶に対応せず、開き直した時に戻るかは実機でしか確かめられない
-- [ ] three-liveへ、本人が出すのを待つPR: 場所の記憶の後片付け、Android XRの面への固定、AI向けの説明の直し。その後にAndroid XRの両手の拡縮を作る
+- [x] three-liveへ、場所の記憶の後片付け（[#698](https://github.com/google/three-live/pull/698)）、Android XRで物を面に置く機能（[#699](https://github.com/google/three-live/pull/699)）、AI向けの説明の直し（[#700](https://github.com/google/three-live/pull/700)）を出した。2027-01-02にマージ。実機は未確認
+- [ ] three-liveへ、本人が出すのを待つPR: Android XRの両手の拡縮（[#701](https://github.com/google/three-live/issues/701)で合意。下書きで出し、担当者が実機で試す）、visionOSで物を面に置く機能、AI向けの説明書の残りの直し。どれも試験は合格
 - [x] three-liveへ、ヘッドセット専用の対応表（[#658](https://github.com/google/three-live/pull/658)）と、visionOSの面の検出の部品（[#659](https://github.com/google/three-live/pull/659)）を出した。2027-01-01にマージ。面の検出は単体試験だけで、本物の面は実機でしか確かめられない
 - [ ] Android XRの面の制約と両手の拡縮
 - [ ] デモのページから届く、実機の結果（issue）を `support.json` へ反映する
