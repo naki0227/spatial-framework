@@ -46,6 +46,11 @@ for at in "wall 15 18" "shelf 30 28" "rug 30 60"; do
   convert "$out/playing.png" -gravity NorthWest -crop "3%x1%+$((1080 * $2 / 100))+$((2400 * $3 / 100))" +repage \
     -resize 1x1! -format "$1 %[fx:int(255*r)],%[fx:int(255*g)],%[fx:int(255*b)]\n" info:
 done
-# じゅうたんと床の色と、ほこりの目の色（ios-simulator.shと同じ）
+# じゅうたんと床の色
 for color in 201,214,220 230,216,195; do node scripts/has-color.mjs "$out/playing.bmp" "$color"; done
-node scripts/has-color.mjs "$out/playing.bmp" 74,68,88 0.0003
+# ほこりの目の色。塗った色（74,68,88）でなく、Webの画面で測った色で探す。画面の下のボタンは除く
+convert "$out/playing.png" -gravity South -chop 0x168 -resize 900x900 -type TrueColor "BMP3:$out/eyes.bmp"
+echo "dark colors (pixels):"
+convert "$out/eyes.bmp" -gravity South -crop 100%x50%+0+0 +repage +dither -posterize 16 -depth 8 -format %c histogram:info: |
+  sed -nE 's/^ *([0-9]+): \(([0-9]+),([0-9]+),([0-9]+).*/\1 \2 \3 \4/p' | awk '$2<110 && $3<110 && $4<110' | sort -rn | sed 5q
+node scripts/has-color.mjs "$out/eyes.bmp" 50,42,67 0.0003
