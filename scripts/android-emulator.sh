@@ -48,9 +48,9 @@ for at in "wall 15 18" "shelf 30 28" "rug 30 60"; do
 done
 # じゅうたんと床の色
 for color in 201,214,220 230,216,195; do node scripts/has-color.mjs "$out/playing.bmp" "$color"; done
-# ほこりの目の色。塗った色（74,68,88）でなく、Webの画面で測った色で探す。画面の下のボタンは除く
+# ほこりの目の色。塗った色（74,68,88）でなく、この画面で測った色で探す。画面の下のボタンは除く
 convert "$out/playing.png" -gravity South -chop 0x168 -resize 900x900 -type TrueColor "BMP3:$out/eyes.bmp"
 echo "dark colors (pixels):"
 convert "$out/eyes.bmp" -gravity South -crop 100%x50%+0+0 +repage +dither -posterize 16 -depth 8 -format %c histogram:info: |
   sed -nE 's/^ *([0-9]+): \(([0-9]+),([0-9]+),([0-9]+).*/\1 \2 \3 \4/p' | awk '$2<110 && $3<110 && $4<110' | sort -rn | sed 5q
-node scripts/has-color.mjs "$out/eyes.bmp" 50,42,67 0.0003
+node scripts/has-color.mjs "$out/eyes.bmp" 80,72,94 0.0003
