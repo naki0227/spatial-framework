@@ -39,8 +39,12 @@ async function dust(page: Page) {
   if (!found) throw new Error("ほこりがない");
   return found;
 }
+/**
+ * 一番手前のほこりを押す。遅いCIでは、狙いを付けてから押すまでの間にほこりが動いて外れるので、
+ * 両方をページの中で続けて行う。その場所で一番上にある物を押すので、紙やボタンに隠れていれば届かない。
+ */
 async function tap(page: Page): Promise<void> {
-  const at = await dust(page);
+  await dust(page);
   const v = await page.evaluate(() => {
     const view = document.querySelector("three-live");
     if (!view) throw new Error("表示がない");
@@ -53,8 +57,27 @@ async function tap(page: Page): Promise<void> {
   camera.position.setFromSphericalCoords(v.radius, v.phi, v.theta).add(target);
   camera.lookAt(target);
   camera.updateMatrixWorld();
-  const p = new Vector3(...at).project(camera);
-  await page.mouse.click(((p.x + 1) / 2) * v.width, ((1 - p.y) / 2) * v.height);
+  const toScreen = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse).elements;
+  await page.evaluate(`window.findNearest = ${findNearest}`);
+  await page.evaluate((m) => {
+    const at = window.findNearest();
+    if (!at) return;
+    const row = (i: number) =>
+      (m[i] ?? 0) * at[0] + (m[i + 4] ?? 0) * at[1] + (m[i + 8] ?? 0) * at[2] + (m[i + 12] ?? 0);
+    const clientX = ((row(0) / row(3) + 1) / 2) * innerWidth;
+    const clientY = ((1 - row(1) / row(3)) / 2) * innerHeight;
+    document
+      .elementFromPoint(clientX, clientY)
+      ?.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          clientX,
+          clientY,
+          isPrimary: true,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+  }, toScreen);
 }
 
 for (const [name, viewport] of [
