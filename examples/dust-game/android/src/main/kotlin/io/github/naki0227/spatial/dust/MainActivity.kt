@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         demo = intent.getBooleanExtra("demo", false)
         model = GameModel(this)
+        // 1だと、初めに近くへ来るのが、目の大きい種類になる
+        if (demo) model.seed = 1
         stage = Stage(this, model)
         stage.onLost = { show(camera = false, line = "カメラが使えなくなりました。") }
         front =
