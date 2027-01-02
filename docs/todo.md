@@ -19,7 +19,7 @@
 - [x] three-liveへ、AI向けの説明書の数字の直し（[#711](https://github.com/google/three-live/pull/711)）を出した。2027-01-02にマージ
 - [x] three-liveで、実寸の模様替え（`examples/room-makeover`）を作った。模擬環境のほか、iPhoneの実機でカメラで置けた。Androidのスマホとヘッドセットの実機は未確認（[実験11](experiments/11-room-makeover.md)）
 - [x] three-liveへ、`<three-live>` のARで床に吸い付けると25 cm沈む不具合の直し（[#712](https://github.com/google/three-live/pull/712)）を出した。2027-01-02にマージ。模擬環境で確認し、実機は未確認
-- [ ] 1つのコードのゲーム「ほこりとり60」（`examples/dust-game`、[実験12](experiments/12-dust-game.md)）。Web版は動いた。次はiPhoneアプリ、その次にAndroidアプリ
+- [ ] 1つのコードのゲーム「ほこりとり60」（`examples/dust-game`、[実験12](experiments/12-dust-game.md)）。Web版が動き、iPhoneアプリもシミュレーターで最後まで進んだ。次はTestFlightと実機の確認、その次にAndroidアプリ
 - [ ] ゲームの結果を持って、three-liveがアプリ丸ごとの「1つのコード」を目指すのかを担当者に聞く
 - [ ] three-liveへ、素材が複数ある物を掴むとばらばらになる不具合（[#713](https://github.com/google/three-live/issues/713)）の直し（[#719](https://github.com/google/three-live/pull/719)）を出した。返事待ち
 - [ ] three-liveへ、スマホのARで物を1つずつ指で動かす機能を、先にissueで相談する
