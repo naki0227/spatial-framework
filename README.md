@@ -26,7 +26,7 @@ Two smaller parts sit beside the core. `packages/tracking` reads poses from an e
 
 `npm run dev:makeover` arranges real-size furniture on a page and places it in your room through a phone camera. It is built on three-live instead of the shared layer, to find [what three-live still lacks](docs/experiments/11-room-makeover.md) (Japanese). It works on a real iPhone 17 (iOS 27.3). Android phones and headsets are not yet checked.
 
-`npm run dev:dust` is a 60-second game: tap the dust bunnies before they reach your feet. It is an experiment to find [how much of one game can ship unchanged](docs/experiments/12-dust-game.md) (Japanese) on the web, iPhone and Android with three-live. The web version runs in a browser and a simulated headset; the two apps are not written yet.
+`npm run dev:dust` is a 60-second game: tap the dust bunnies before they reach your feet. It is an experiment to find [how much of one game can ship unchanged](docs/experiments/12-dust-game.md) (Japanese) on the web, iPhone and Android with three-live. The web version runs in a browser and a simulated headset; the iPhone and Android apps play through in a simulator and an emulator, and have not been tried on real phones yet.
 
 The buttons in that sample are declared once and appear as HTML on the page, as a floating panel inside WebXR, as Android views in Android XR, and as SwiftUI buttons on visionOS.
 
