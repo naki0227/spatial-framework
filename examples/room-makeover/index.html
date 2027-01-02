@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>部屋の模様替え（three-live版）</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; font: 16px/1.5 system-ui, sans-serif; color: #26221c; background: #ece7de; }
+      #stage { position: relative; min-height: 0; }
+      three-live { display: block; width: 100%; height: 100%; background: #ece7de; }
+      #message { position: absolute; inset: auto 12px 8px; margin: 0; pointer-events: none; font-size: 0.9rem; text-align: center; }
+      #panel { display: grid; gap: 10px; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); background: #fffdf9; border-top: 1px solid #d5ccbc; }
+      .row { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; gap: 8px; align-items: center; overflow-x: auto; }
+      button { flex: none; min-height: 44px; padding: 0 14px; font: inherit; color: inherit; background: #fff; border: 1px solid #b9ad98; border-radius: 8px; }
+      button:disabled { opacity: 0.45; }
+      .main { color: #fff; background: #2f6f5e; border-color: #2f6f5e; }
+      label { flex: none; display: flex; gap: 4px; align-items: center; }
+      input { width: 4.6rem; min-height: 44px; padding: 0 6px; font: inherit; color: inherit; background: #fff; border: 1px solid #b9ad98; border-radius: 8px; }
+      button:focus-visible, input:focus-visible { outline: 3px solid #2f6f5e; outline-offset: 1px; }
+      strong { flex: none; }
+      #item { min-height: 44px; }
+      #item:disabled > :not(#empty), #item:enabled > #empty { display: none; }
+      [hidden] { display: none !important; }
+      @media (min-width: 900px) { #panel { justify-content: center; } }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <three-live
+        id="view"
+        capabilities="scripts sensors camera external_handoff"
+        kits="furniture"
+        camera-controls
+        disable-pan
+        camera-orbit="20deg 58deg auto"
+        camera-fit-fill="0.94"
+        shadow-intensity="0.5"
+        touch-action="none"
+        interaction-prompt="none"
+        max-camera-orbit="auto 88deg auto"
+        xr-mode="ar"
+        ar
+        ar-scale="fixed"
+        ar-modes="webxr quick-look scene-viewer"
+        alt="部屋の模型。家具を押さえて動かす"
+      ><span slot="ar-button" hidden></span></three-live>
+      <p id="message" role="status">読み込んでいます</p>
+    </div>
+    <div id="panel">
+      <fieldset class="row" id="add" aria-label="家具を足す"></fieldset>
+      <fieldset class="row" id="item" aria-label="選んだ家具" disabled>
+        <span id="empty">家具を選ぶと、大きさや色を変えられる</span>
+        <strong id="name"></strong>
+        <label>幅<input id="w" type="number" inputmode="numeric" />cm</label>
+        <label>奥行<input id="d" type="number" inputmode="numeric" />cm</label>
+        <label>高さ<input id="h" type="number" inputmode="numeric" />cm</label>
+        <button type="button" id="left">左に回す</button>
+        <button type="button" id="right">右に回す</button>
+        <button type="button" id="color">色を変える</button>
+        <button type="button" id="remove">片づける</button>
+      </fieldset>
+      <div class="row">
+        <button type="button" id="ar" class="main" disabled>カメラで部屋に置く</button>
+        <button type="button" id="undo" disabled>元に戻す</button>
+        <label>部屋の幅<input id="room-w" type="number" inputmode="numeric" />cm</label>
+        <label>奥行<input id="room-d" type="number" inputmode="numeric" />cm</label>
+      </div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

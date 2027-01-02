@@ -24,6 +24,8 @@ Two smaller parts sit beside the core. `packages/tracking` reads poses from an e
 
 `npm run dev:room` is a second, larger sample: arranging furniture with undo, add, remove and save. It was written twice, shared and native, to see [whether the gap grows with features](docs/experiments/06-room-layout.md) (Japanese). It does, but only modestly.
 
+`npm run dev:makeover` arranges real-size furniture on a page and places it in your room through a phone camera. It is built on three-live instead of the shared layer, to find [what three-live still lacks](docs/experiments/11-room-makeover.md) (Japanese). Not yet checked on a real phone.
+
 The buttons in that sample are declared once and appear as HTML on the page, as a floating panel inside WebXR, as Android views in Android XR, and as SwiftUI buttons on visionOS.
 
 **[Try the demos in your browser](https://naki0227.github.io/spatial-framework/)** (phones work too; the page is in Japanese). If you have a headset, [tell us how it went](https://github.com/naki0227/spatial-framework/issues/new?template=device-report.yml).
@@ -45,6 +47,7 @@ Viconなどの外部計測と、2D表示のグラスにも、Coreとは別の小
 | 対応表（どこまで確かめたか） | [docs/support.md](docs/support.md) |
 | 比較実験の結果 | [docs/experiments/03-comparison.md](docs/experiments/03-comparison.md) |
 | 機能を増やした時の比較 | [docs/experiments/06-room-layout.md](docs/experiments/06-room-layout.md) |
+| three-liveで作った、実寸の模様替え | [docs/experiments/11-room-makeover.md](docs/experiments/11-room-makeover.md) |
 | アダプターの書き方と確かめ方 | [docs/writing-an-adapter.md](docs/writing-an-adapter.md) |
 | 設計 | [docs/design/architecture.md](docs/design/architecture.md) |
 | 設計判断の理由 | [docs/adr/](docs/adr/) |

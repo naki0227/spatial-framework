@@ -88,12 +88,29 @@ test("スマホの大きさで、部屋の家具がボタンに隠れず、指�
   await expect.poll(layout).toBe(before);
 });
 
+test("スマホの大きさで、家具を指で動かせる。大きさを入れる欄を出しても、はみ出さない", async ({
+  page,
+}) => {
+  await page.goto(`${SITE}room-makeover/`);
+  await expect(page.locator("#ar")).toBeEnabled();
+  await page.waitForTimeout(300);
+  const layout = () => page.locator("body").getAttribute("data-layout");
+  const before = await layout();
+  // ソファの布の色
+  const sofa = await find(page, [95, 125, 110]);
+  await drag(page, sofa, { x: sofa.x + 40, y: sofa.y });
+  await expect.poll(layout).not.toBe(before);
+  await expect(page.locator("#name")).not.toBeEmpty();
+  await expect(page.locator("#w")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("入口のページのリンク先がそろっていて、横にはみ出さない", async ({ page }) => {
   await page.goto(SITE);
   const links = await page
     .locator('a[href^="./"]')
     .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
-  expect(links).toHaveLength(6);
+  expect(links).toHaveLength(8);
   for (const link of links) expect((await page.request.get(link)).status(), link).toBe(200);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
