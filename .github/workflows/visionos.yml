@@ -7,6 +7,8 @@ on:
       - adapters/realitykit/**
       - adapters/bridge/**
       - examples/**
+      # ほこりとり60は、Vision Proでは使わない。この検査は50分ほどかかる
+      - "!examples/dust-game/**"
       - packages/**
       - spec/cases/**
       - scripts/visionos-*.sh
