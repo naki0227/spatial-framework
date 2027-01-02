@@ -17,7 +17,7 @@ xcrun simctl install booted "$out/build/Build/Products/Release-iphonesimulator/D
 # ファイルへ直接出すと、printが溜め込まれて届かない
 xcrun simctl launch --terminate-running-process --console-pty booted "$app" -demo YES >"$log" 2>&1 &
 wait_for "state playing" 120
-# 自動で遊ばせる側は、始めの8秒はほこりを取らずに待つ
+# 画面を撮る命令そのものも、始めは20秒ほどかかる
 sleep 5
 shot playing
 wait_for "state over" 240

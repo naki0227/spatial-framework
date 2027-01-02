@@ -24,7 +24,7 @@ final class Stage: NSObject {
     private var parts: [Entity] = []
     private var placing: XRArPlacementController?
     private var updates: (any Cancellable)?
-    /// 試験用。自分で始め、画面を撮る間だけ待ってから、手前のほこりから順に押す
+    /// 試験用。自分で始め、手前まで来たほこりだけを押す。いつ画面を撮っても、ほこりが映っている
     private let demo = UserDefaults.standard.bool(forKey: "demo")
     private var waited = 0.0
 
@@ -124,13 +124,10 @@ final class Stage: NSObject {
         waited += seconds
         guard waited > 0.6 else { return }
         waited = 0
-        if model.now?.state == "ready", model.playable {
-            waited = -8
-            return model.begin()
-        }
+        if model.now?.state == "ready", model.playable { return model.begin() }
         guard model.now?.state == "playing" else { return }
         let nearest = parts.prefix { !$0.name.hasPrefix("fluff") }
-            .filter { $0.scale.y > 0.08 }.max { $0.position.z < $1.position.z }
+            .filter { $0.scale.y > 0.08 && $0.position.z > 0.35 }.max { $0.position.z < $1.position.z }
         guard let nearest else { return }
         let middle = nearest.position(relativeTo: nil) + [0, nearest.scale.y, 0]
         if let point = view.project(middle) { tap(point) }
