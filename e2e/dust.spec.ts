@@ -5,6 +5,8 @@ import { expect, type Page, test } from "./test.ts";
 declare const IWER: typeof Iwer;
 
 test.use({ baseURL: "http://localhost:4178" });
+// それぞれ別のページなので、同時に走らせて待ちを減らす
+test.describe.configure({ mode: "parallel" });
 
 const state = (page: Page, name: string, timeout = 20_000) =>
   expect(page.locator("body")).toHaveAttribute("data-state", name, { timeout });
@@ -12,7 +14,7 @@ const state = (page: Page, name: string, timeout = 20_000) =>
 const SMALL = { width: 360, height: 480 };
 async function ready(page: Page): Promise<void> {
   await page.goto("/");
-  await state(page, "ready");
+  await expect(page.getByRole("button", { name: "はじめる" })).toBeEnabled({ timeout: 20_000 });
 }
 const score = async (page: Page) => Number(await page.locator("#score").textContent());
 /** 絵の中で一番手前にいるほこりの、見た目の真ん中。規則の側の記録ではなく、描いている物を見る。 */
@@ -77,6 +79,11 @@ test("60秒たつと結果が出て、もう一度遊べる。最高の点は残
   });
   await ready(page);
   await page.getByRole("button", { name: "はじめる" }).click();
+  // 絵を描く装置のないCIでは、描くだけで1秒に数コマになる。ここで見るのは流れと文字なので、絵は止める
+  await page.evaluate(() => {
+    const viewer = document.querySelector("three-live")?.viewer;
+    if (viewer) viewer.requestRender = () => {};
+  });
   await state(page, "over", 25_000);
   await expect(page.locator("#title")).toHaveText("まだまだほこりっぽい");
   await expect(page.locator("#lines")).toContainText("これまでの最高 70");
