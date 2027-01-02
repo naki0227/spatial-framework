@@ -66,17 +66,15 @@ async function tap(page: Page): Promise<void> {
       (m[i] ?? 0) * at[0] + (m[i + 4] ?? 0) * at[1] + (m[i + 8] ?? 0) * at[2] + (m[i + 12] ?? 0);
     const clientX = ((row(0) / row(3) + 1) / 2) * innerWidth;
     const clientY = ((1 - row(1) / row(3)) / 2) * innerHeight;
-    document
-      .elementFromPoint(clientX, clientY)
-      ?.dispatchEvent(
-        new PointerEvent("pointerdown", {
-          clientX,
-          clientY,
-          isPrimary: true,
-          bubbles: true,
-          composed: true,
-        }),
-      );
+    document.elementFromPoint(clientX, clientY)?.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        clientX,
+        clientY,
+        isPrimary: true,
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }, toScreen);
 }
 
