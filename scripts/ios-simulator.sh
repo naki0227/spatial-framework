@@ -28,6 +28,9 @@ if grep -aq "dust-game: failed" "$log"; then exit 1; fi
 # 最後まで進み、押した所が本当に当たって、点が入っていること
 grep -aqE "dust-game: state over score [1-9]" "$log"
 sips -Z 900 -s format bmp "$out/playing.png" --out "$out/playing.bmp" >/dev/null
+# r=じゅうたん f=床 p=ほこり h=はねるほこり e=目 b=棚 w=白 v=壁
+node scripts/screen-map.mjs "$out/playing.bmp" r=201,214,220 f=230,216,195 p=205,192,214 h=222,200,155 \
+  e=74,68,88 b=180,163,138 w=255,255,255 v=200,192,200
 # じゅうたんと床の色。絵が出ていて、明るさがWeb版と大きく違わないこと
 for color in 201,214,220 230,216,195; do node scripts/has-color.mjs "$out/playing.bmp" "$color"; done
 # ほこりの目の色。点は位置だけで入るので、ほこりが本当に描かれていることは、ここで確かめる
