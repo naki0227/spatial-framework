@@ -42,7 +42,7 @@ jobs:
       - run: npm run build:native
       - run: ./gradlew :dust-game:assembleDebug --console=plain
         working-directory: adapters/scenecore
-      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick libpulse0 libgl1 libegl1 libnss3 libxkbfile1 libxcursor1
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick mesa-vulkan-drivers libvulkan1 libpulse0 libgl1 libegl1 libnss3 libxkbfile1 libxcursor1
       - name: Boot the emulator
         timeout-minutes: 12
         run: |
@@ -55,8 +55,15 @@ jobs:
           (yes || true) | sdkmanager --install emulator platform-tools "$IMAGE" >sdk.txt 2>&1 || { tail -30 sdk.txt; exit 1; }
           echo no | avdmanager create avd --force -n phone -k "$IMAGE" -d pixel_6
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
-            -memory 4096 -gpu swiftshader_indirect >emulator.txt 2>&1 &
+            -memory 4096 -gpu software -verbose >emulator.txt 2>&1 &
           until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 5; done
           adb shell getprop ro.build.fingerprint
       - run: scripts/android-emulator.sh "$RUNNER_TEMP/android"
         timeout-minutes: 12
+      # エミュレータごと落ちることがある。アプリの側の記録は残らないので、こちらを見る
+      - if: failure()
+        run: |
+          pgrep -a qemu || echo "emulator is gone"
+          grep -iE "gpu|gles|vulkan|renderer|error|fatal|crash|panic|abort|signal" emulator.txt | cut -c1-240 | tail -60
+          tail -n 15 emulator.txt | cut -c1-300
+          cat "$RUNNER_TEMP/android/dust.log" || true
