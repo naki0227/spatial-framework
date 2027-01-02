@@ -91,7 +91,11 @@ for (const [name, viewport] of [
     await expect(page.locator("#card")).toBeHidden();
     await expect(async () => {
       await tap(page);
-      await expect.poll(() => score(page), { timeout: 500 }).toBeGreaterThan(0);
+      // 点の文字は次のコマで変わる。秒で待つと、読むだけで時間切れになるほど遅いCIで失敗する
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      expect(await score(page)).toBeGreaterThan(0);
     }).toPass({ timeout: 15_000 });
   });
 
@@ -161,6 +165,8 @@ test("ARで床に置き、引き金で始めて、ほこりを取る", async ({ 
       hand.position.set(on(0), on(1) + 1.6 + 1, on(2) + 1);
       hand.quaternion.set(-Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
       hand.updateButtonValue("trigger", 0);
+      // 離したことが届くコマと、点の文字が変わるコマ
+      await frame();
       await frame();
     }, target);
   await pull("middle");
@@ -171,7 +177,7 @@ test("ARで床に置き、引き金で始めて、ほこりを取る", async ({ 
   await expect(async () => {
     await dust(page);
     await pull("nearest");
-    await expect.poll(() => score(page), { timeout: 500 }).toBeGreaterThan(0);
+    expect(await score(page)).toBeGreaterThan(0);
   }).toPass({ timeout: 15_000 });
 
   await page.evaluate(() => window.device.activeSession?.end());
