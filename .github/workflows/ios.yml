@@ -1,0 +1,51 @@
+# iPhoneアプリの組み立てと、シミュレーターで最後まで遊ばせる確認。カメラと操作感は、実機でしか確かめられない。
+name: iOS
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - examples/dust-game/**
+      - scripts/build-native.mjs
+      - scripts/ios-simulator.sh
+      - scripts/has-color.mjs
+      - .github/workflows/ios.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # シミュレーターのある版に合わせる（visionos.ymlと同じ）
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+jobs:
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:native
+      - run: >-
+          xcodebuild build -quiet -project examples/dust-game/ios/DustGame.xcodeproj -scheme DustGame
+          -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/ios/build" CODE_SIGNING_ALLOWED=NO
+        timeout-minutes: 25
+      # 実機向けは、シミュレーターでは使わない部分（カメラなど）も組み立てる
+      - run: >-
+          xcodebuild build -quiet -project examples/dust-game/ios/DustGame.xcodeproj -scheme DustGame
+          -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/ios/build" CODE_SIGNING_ALLOWED=NO
+        timeout-minutes: 25
+      - name: Boot the simulator
+        run: |
+          xcrun simctl list devices available | grep -A12 iOS
+          id=$(xcrun simctl list devices "iOS 27.2" available | grep "iPhone 17 (" | grep -oE '[0-9A-F-]{36}' | head -1)
+          xcrun simctl bootstatus "$id" -b
+        timeout-minutes: 10
+      - run: scripts/ios-simulator.sh "$RUNNER_TEMP/ios"
+        timeout-minutes: 15

@@ -1,0 +1,32 @@
+#!/bin/bash
+# 組み立て済みの「ほこりとり60」を、起動済みのiPhoneシミュレーターで、自動で最後まで遊ばせる。記録と画面を残す。
+# 使い方: scripts/ios-simulator.sh <出力先>
+set -euo pipefail
+out=$1 app=io.github.naki0227.spatial.dust log=$1/dust.log
+
+wait_for() { # <出るべき文字> <秒>
+  for _ in $(seq "$2"); do
+    grep -aq "dust-game: $1" "$log" && return
+    sleep 1
+  done
+  echo "timeout: $1"
+}
+shot() { xcrun simctl io booted screenshot "$out/$1.png"; }
+
+xcrun simctl install booted "$out/build/Build/Products/Release-iphonesimulator/DustGame.app"
+# ファイルへ直接出すと、printが溜め込まれて届かない
+xcrun simctl launch --terminate-running-process --console-pty booted "$app" -demo YES >"$log" 2>&1 &
+wait_for "state playing" 120
+sleep 15
+shot playing
+wait_for "state over" 240
+sleep 2
+shot over
+xcrun simctl terminate booted "$app" || true
+grep -a "dust-game: " "$log" | cut -c1-300 || tail -20 "$log" | cut -c1-300
+if grep -aq "dust-game: failed" "$log"; then exit 1; fi
+# 最後まで進み、押した所が本当に当たって、点が入っていること
+grep -aqE "dust-game: state over score [1-9]" "$log"
+sips -Z 900 -s format bmp "$out/playing.png" --out "$out/playing.bmp" >/dev/null
+# じゅうたんと床の色。絵が出ていて、明るさがWeb版と大きく違わないこと
+for color in 201,214,220 230,216,195; do node scripts/has-color.mjs "$out/playing.bmp" "$color"; done

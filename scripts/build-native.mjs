@@ -1,7 +1,7 @@
-// AndroidアプリがJSエンジンで動かす1ファイルを、サンプルごとに作る。
+// ネイティブのアプリがJSエンジンで動かす1ファイルを、サンプルごとに作る。
 import { build } from "esbuild";
 
-for (const name of ["box-carry", "room-layout"]) {
+for (const name of ["box-carry", "room-layout", "dust-game"]) {
   await build({
     entryPoints: [`examples/${name}/src/native.ts`],
     bundle: true,

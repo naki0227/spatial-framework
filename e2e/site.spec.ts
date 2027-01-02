@@ -110,7 +110,7 @@ test("入口のページのリンク先がそろっていて、横にはみ出�
   const links = await page
     .locator('a[href^="./"]')
     .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
-  expect(links).toHaveLength(8);
+  expect(links).toHaveLength(9);
   for (const link of links) expect((await page.request.get(link)).status(), link).toBe(200);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
