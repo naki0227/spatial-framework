@@ -70,7 +70,11 @@ final class Stage: NSObject {
     private func load(camera: Bool) async {
         guard let scene = model.scene() else { return }
         do {
-            let entity = try await RealityKitHelper.loadEntity(from: scene.code)
+            let began = Date()
+            // 何も選ばないと、他人のコード用の制限（1秒）がかかり、遅い端末では形を作り終わらない。これは自分のコード
+            let shapes = try await ThreeCompiler.compileUSDZTrusted(scene.code, limits: .web)
+            print("dust-game: shapes \(Int(Date().timeIntervalSince(began) * 1000)) ms")
+            let entity = try await RealityKitHelper.loadEntity(fromUSDZ: shapes)
             // iPhone用の形のファイル（USDZ）は、名前に「-」を使えず「_」になる
             parts = scene.names.compactMap { entity.findEntity(named: $0.replacing("-", with: "_")) }
             guard parts.count == scene.names.count else { throw CocoaError(.fileReadCorruptFile) }

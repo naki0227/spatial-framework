@@ -3,10 +3,11 @@ package io.github.naki0227.spatial.dust
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.opengl.Matrix
+import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
-
 import android.widget.FrameLayout
+import com.google.threelive.CompilerLimitsProfile
 import com.google.threelive.GltfSceneIndex
 import com.google.threelive.ThreeCompiler
 import com.google.threelive.ThreeLiveAr
@@ -54,7 +55,10 @@ internal class Stage(private val activity: Activity, private val model: GameMode
         this.camera = camera
         val scene = model.scene(camera)
         names = scene.getJSONArray("names").let { all -> List(all.length(), all::getString) }
-        ThreeCompiler.compile(scene.getString("code")).use { glb ->
+        val began = SystemClock.elapsedRealtime()
+        // 何も選ばないと、他人のコード用の制限（1秒）がかかり、遅い端末では形を作り終わらない。これは自分のコード
+        ThreeCompiler.compileTrusted(scene.getString("code"), CompilerLimitsProfile.WEB).use { glb ->
+            Log.i(TAG, "shapes ${SystemClock.elapsedRealtime() - began} ms")
             val found = GltfSceneIndex.fromGlb(glb.byteBuffer.duplicate())?.nodeNames.orEmpty()
             renderer.load(glb.byteBuffer.duplicate())
             nodes = IntArray(names.size) { found.indexOf(names[it]) }
