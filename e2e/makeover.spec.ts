@@ -47,9 +47,15 @@ async function onScreen(page: Page, id: number, height: number): Promise<{ x: nu
   };
 }
 
+/**
+ * 開いた後、家具が組み上がるまで待つ。絵を描く装置のないCIでは、既定の5秒を超えることがある。
+ * 止まってしまう不具合なら、20秒でも落ちる。
+ */
+const loaded = (page: Page) => expect(page.locator("#ar")).toBeEnabled({ timeout: 20_000 });
+
 async function ready(page: Page): Promise<void> {
   await page.goto("/");
-  await expect(page.locator("#ar")).toBeEnabled();
+  await loaded(page);
 }
 const built = (page: Page) => page.locator("body").getAttribute("data-built");
 /** 押した後、絵が組み直されるまで待つ。 */
@@ -95,7 +101,7 @@ test("家具を動かし、大きさ・向き・数を変え、開き直して�
 
   const last = await layout(page);
   await page.reload();
-  await expect(page.locator("#ar")).toBeEnabled();
+  await loaded(page);
   expect(await layout(page)).toEqual(last);
   const sofa = await item(page, 1);
   expect(await drawn(page, 1)).toEqual([sofa.x, sofa.z]);
@@ -199,7 +205,7 @@ test("ARで家具を1つだけ動かし、閉じるとページの配置に残�
   const others = (l: Layout) => l.items.filter((i) => i.id !== 1);
   expect(others(await layout(page))).toEqual(others(before));
   await expect.poll(() => drawn(page, 1)).toEqual([x, z]);
-  await expect(page.locator("#ar")).toBeEnabled();
+  await loaded(page);
 });
 
 test("ARに対応しない端末では、ファイルを保存せずに知らせる", async ({ page }) => {
@@ -240,7 +246,7 @@ test("iPhoneでは、床を除いた家具だけを渡し、戻ったらまた�
     "data-sent",
     "item_0,item_1,item_2,item_3,item_4",
   );
-  await expect(page.locator("#ar")).toBeEnabled();
+  await loaded(page);
   const before = await item(page, 1);
   await drag(page, 1, 0.3, [90, 40]);
   expect((await item(page, 1)).x).toBeGreaterThan(before.x + 20);
