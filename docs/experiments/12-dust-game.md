@@ -75,6 +75,6 @@ three-liveには、敵の移動・出現・命中・得点の部品がある。�
 ## 次にやること
 - [ ] シミュレーターの画面で、ほこりの色も確かめる
 - [x] iPhoneアプリ。シミュレーターで確認（three-liveのSwiftの部品と、OS同梱のJavaScriptCore）
-- [ ] iPhoneアプリをTestFlightに出し、実機で確かめる
+- [ ] iPhoneアプリをTestFlightに出し、実機で確かめる。送る手順は `.github/workflows/testflight.yml`（まだ一度も動かしていない。署名なしで固めてから、送る時に署名するやり方が通るかも、初回で確かめる）
 - [ ] Androidアプリ（three-liveのKotlinの部品と、QuickJS）
 - [ ] 判定と、three-liveの担当者への質問

@@ -30,3 +30,5 @@ grep -aqE "dust-game: state over score [1-9]" "$log"
 sips -Z 900 -s format bmp "$out/playing.png" --out "$out/playing.bmp" >/dev/null
 # じゅうたんと床の色。絵が出ていて、明るさがWeb版と大きく違わないこと
 for color in 201,214,220 230,216,195; do node scripts/has-color.mjs "$out/playing.bmp" "$color"; done
+# ほこりの目の色。点は位置だけで入るので、ほこりが本当に描かれていることは、ここで確かめる
+node scripts/has-color.mjs "$out/playing.bmp" 74,68,88 0.0003
