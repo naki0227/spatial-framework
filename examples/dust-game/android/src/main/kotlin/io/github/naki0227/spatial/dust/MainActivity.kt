@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
         if (stopped) return
         // 端末の速さが違っても同じ場面を撮れるように、ほこりが初めて近くに来たら止めて知らせる
         if (still == null && model.state == "playing" && stage.nearest(poses, 0.6f) != null) {
-            still = 15.0
+            still = 60.0
             Log.i(TAG, "near")
             return
         }

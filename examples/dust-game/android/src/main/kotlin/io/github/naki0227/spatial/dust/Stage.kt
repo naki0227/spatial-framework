@@ -49,6 +49,8 @@ internal class Stage(private val activity: Activity, private val model: GameMode
         addView(picture)
         // そのままだとWebより暗い（壁が163、Webは198）。エミュレータで測り、じゅうたんと壁の差が小さくなる値にした
         renderer.setExposure(1.8f)
+        // three-liveの標準は紺色。形を作る間に見えないように、先に壁の色にする
+        renderer.setClearColor(WALL)
     }
 
     suspend fun load(camera: Boolean) {
@@ -72,7 +74,7 @@ internal class Stage(private val activity: Activity, private val model: GameMode
 
     private fun lookAtRoom(room: JSONObject) {
         val target = room.getJSONArray("target")
-        renderer.setClearColor(floatArrayOf(0.91f, 0.89f, 0.92f, 1f))
+        renderer.setClearColor(WALL)
         renderer.setCameraOptions(
             ThreeLiveCameraOptions(
                 cameraOrbit = "0deg ${room.getInt("tilt")}deg ${room.getDouble("distance")}m",
@@ -180,5 +182,9 @@ internal class Stage(private val activity: Activity, private val model: GameMode
     private fun turn(matrix: FloatArray, v: FloatArray): FloatArray {
         val all = if (v.size == 4) v else v + 1f
         return FloatArray(4).also { Matrix.multiplyMV(it, 0, matrix, 0, all, 0) }
+    }
+
+    private companion object {
+        val WALL = floatArrayOf(0.91f, 0.89f, 0.92f, 1f)
     }
 }
