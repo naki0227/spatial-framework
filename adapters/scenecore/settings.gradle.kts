@@ -14,6 +14,10 @@ dependencyResolutionManagement {
         google()
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
+        // three-liveのAndroidの部品は、ここでしか配られていない（GitHub Packagesは、読むだけでも鍵が要る）
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.google.three-live") }
+        }
     }
 }
 rootProject.name = "adapter-scenecore"
@@ -25,7 +29,7 @@ for (part in listOf("quickjs-host", "glance-android")) {
 }
 
 // アダプターを使って起動できるアプリ。APKはnpm run build:nativeの後に作る
-for (app in listOf("box-carry", "room-layout")) {
+for (app in listOf("box-carry", "room-layout", "dust-game")) {
     include(":$app")
     project(":$app").projectDir = file("../../examples/$app/android")
 }

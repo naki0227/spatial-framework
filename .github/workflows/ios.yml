@@ -5,6 +5,7 @@ on:
     branches: [main, "claude/**"]
     paths:
       - examples/dust-game/**
+      - "!examples/dust-game/android/**"
       - scripts/build-native.mjs
       - scripts/ios-simulator.sh
       - scripts/has-color.mjs
