@@ -32,6 +32,8 @@ class MainActivity : ComponentActivity() {
     /** 試験用。自分で始めて、自分で押す */
     private var demo = false
     private var waited = 0.0
+    /** 試験で画面を撮る間、ゲームの時間を止める残りの秒。nullは、まだ止めていない */
+    private var still: Double? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,16 +77,25 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun step(passed: Double) {
         val player = if (stage.camera) stage.eye() ?: seat else seat
-        val now = model.step(passed, player[0], player[2])
+        val stopped = (still ?: 0.0) > 0
+        val now = model.step(if (stopped) 0.0 else passed, player[0], player[2])
         val poses = now.getJSONArray("poses")
         stage.move(poses)
         front.draw(now)
         if (!demo) return
+        still = still?.minus(passed)
+        if (stopped) return
+        // 端末の速さが違っても同じ場面を撮れるように、ほこりが初めて近くに来たら止めて知らせる
+        if (still == null && model.state == "playing" && stage.nearest(poses, 0.6f) != null) {
+            still = 15.0
+            Log.i(TAG, "near")
+            return
+        }
         waited += passed
         if (waited < 0.6) return
         waited = 0.0
         if (model.state == "ready" && stage.playable) begin()
-        if (model.state == "playing") stage.tapNearest(poses)
+        if (model.state == "playing" && still != null) stage.tapNearest(poses)
     }
 
     private fun begin() {

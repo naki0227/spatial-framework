@@ -156,13 +156,18 @@ internal class Stage(private val activity: Activity, private val model: GameMode
         model.shoot(from, FloatArray(3) { d[it] / length })
     }
 
+    /** 試験用。手前（zがfromより大きい所）まで来たほこりのうち、一番手前の番号 */
+    fun nearest(poses: JSONArray, from: Float): Int? {
+        fun at(i: Int, k: Int) = poses.getDouble(i * 6 + k).toFloat()
+        return names.indices
+            .filter { !names[it].startsWith("fluff") && at(it, 5) > 0.08f && at(it, 2) > from }
+            .maxByOrNull { at(it, 2) }
+    }
+
     /** 試験用。手前まで来たほこりだけを押す。いつ画面を撮っても、ほこりが映っている */
     fun tapNearest(poses: JSONArray) {
         fun at(i: Int, k: Int) = poses.getDouble(i * 6 + k).toFloat()
-        val near =
-            names.indices
-                .filter { !names[it].startsWith("fluff") && at(it, 5) > 0.08f && at(it, 2) > 0.35f }
-                .maxByOrNull { at(it, 2) } ?: return
+        val near = nearest(poses, 0.35f) ?: return
         eye() ?: return
         val p = turn(root, at(near, 0), at(near, 1) + at(near, 5), at(near, 2), 1f)
         val view = FloatArray(16).also { Matrix.invertM(it, 0, world, 0) }
