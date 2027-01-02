@@ -15,7 +15,8 @@
 - [x] three-liveへ、visionOSの手の追跡を止めた後に再開できるようにする直し（[#657](https://github.com/google/three-live/pull/657)）を出した。2027-01-01にマージ。動作は実機でしか確かめられない
 - [x] [#630](https://github.com/google/three-live/issues/630)で合意したvisionOSの部品を出し終えた。最後の場所の記憶（[#660](https://github.com/google/three-live/pull/660)）は2027-01-01にマージ。シミュレーターは場所の記憶に対応せず、開き直した時に戻るかは実機でしか確かめられない
 - [x] three-liveへ、場所の記憶の後片付け（[#698](https://github.com/google/three-live/pull/698)）、Android XRで物を面に置く機能（[#699](https://github.com/google/three-live/pull/699)）、AI向けの説明の直し（[#700](https://github.com/google/three-live/pull/700)）を出した。2027-01-02にマージ。実機は未確認
-- [ ] three-liveへ、本人が出すのを待つPR: Android XRの両手の拡縮（[#701](https://github.com/google/three-live/issues/701)で合意。下書きで出し、担当者が実機で試す）、visionOSで物を面に置く機能、AI向けの説明書の残りの直し。どれも試験は合格
+- [x] three-liveへ、Android XRの両手の拡縮（[#705](https://github.com/google/three-live/pull/705)）、visionOSで物を面に置く機能（[#706](https://github.com/google/three-live/pull/706)）、AI向けの説明書の直し（[#707](https://github.com/google/three-live/pull/707)、[#710](https://github.com/google/three-live/pull/710)）を出した。2027-01-02にマージ。実機は未確認
+- [ ] three-liveの実機の確認を待つ（担当者がAndroid XRで、両手の拡縮の感触を見る予定）。違和感があれば直す
 - [x] three-liveへ、ヘッドセット専用の対応表（[#658](https://github.com/google/three-live/pull/658)）と、visionOSの面の検出の部品（[#659](https://github.com/google/three-live/pull/659)）を出した。2027-01-01にマージ。面の検出は単体試験だけで、本物の面は実機でしか確かめられない
 - [ ] Android XRの面の制約と両手の拡縮
 - [ ] デモのページから届く、実機の結果（issue）を `support.json` へ反映する
