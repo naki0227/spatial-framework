@@ -19,10 +19,10 @@ shot() { adb exec-out screencap -p >"$out/$1.png"; }
 adb install -r examples/dust-game/android/build/outputs/apk/debug/dust-game-debug.apk
 adb logcat -c
 adb shell am start -W -n "$app/.MainActivity" --ez demo true
-wait_for "state playing" 120
-sleep 12
+# アプリは、ほこりが初めて近くに来た所で15秒止まる。遅いエミュレータでも同じ場面が写る
+wait_for "near" 180
 shot playing
-wait_for "state over" 240
+wait_for "state over" 320
 sleep 2
 shot over
 record
