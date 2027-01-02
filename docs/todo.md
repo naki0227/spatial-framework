@@ -17,7 +17,7 @@
 - [x] three-liveへ、場所の記憶の後片付け（[#698](https://github.com/google/three-live/pull/698)）、Android XRで物を面に置く機能（[#699](https://github.com/google/three-live/pull/699)）、AI向けの説明の直し（[#700](https://github.com/google/three-live/pull/700)）を出した。2027-01-02にマージ。実機は未確認
 - [x] three-liveへ、Android XRの両手の拡縮（[#705](https://github.com/google/three-live/pull/705)）、visionOSで物を面に置く機能（[#706](https://github.com/google/three-live/pull/706)）、AI向けの説明書の直し（[#707](https://github.com/google/three-live/pull/707)、[#710](https://github.com/google/three-live/pull/710)）を出した。2027-01-02にマージ。実機は未確認
 - [x] three-liveへ、AI向けの説明書の数字の直し（[#711](https://github.com/google/three-live/pull/711)）を出した。2027-01-02にマージ
-- [x] three-liveで、実寸の模様替え（`examples/room-makeover`）を作った。模擬環境で確認し、実機は未確認（[実験11](experiments/11-room-makeover.md)）
+- [x] three-liveで、実寸の模様替え（`examples/room-makeover`）を作った。模擬環境のほか、iPhoneの実機でカメラで置けた。Androidのスマホとヘッドセットの実機は未確認（[実験11](experiments/11-room-makeover.md)）
 - [x] three-liveへ、`<three-live>` のARで床に吸い付けると25 cm沈む不具合の直し（[#712](https://github.com/google/three-live/pull/712)）を出した。2027-01-02にマージ。模擬環境で確認し、実機は未確認
 - [ ] three-liveへ、素材が複数ある物を掴むとばらばらになる不具合（[#713](https://github.com/google/three-live/issues/713)）の直しを出す。担当者の勧めた方針（表示の中心部分で1つの物にまとめる）で作り、試験は合格。本人がPRを出すのを待っている
 - [ ] three-liveへ、スマホのARで物を1つずつ指で動かす機能を、先にissueで相談する
@@ -31,7 +31,7 @@
 
 ## 要確認（実機・エミュレータ）
 
-- [ ] 模様替え: AndroidのスマホとiPhoneで、カメラで置けるか、大きさが実物どおりか。Androidでは家具を1つずつ指で動かせるか（実験11）
+- [ ] 模様替え: Androidのスマホでカメラで置けるか、AndroidとiPhoneで大きさが実物どおりか（iPhoneは置けることまで確認済み）。Androidでは家具を1つずつ指で動かせるか（実験11）
 - [ ] SceneCore: 実機でも、`MovableComponent` と一緒に付けた `InteractableComponent` で取消を拾えるか（エミュレータでは拾えた。実験05）
 - [ ] SceneCore: 視線で動かすと手より手前で止まる理由。実機でも同じか（実験05）
 - [ ] SceneCore: 両手の拡縮。2つの手の入力が同じ物体に届くか、視線とピンチで片手と両手が切り替わる間隔（今は200 msまで待つ）
