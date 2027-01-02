@@ -3,11 +3,11 @@ import engineUrl from "three-live/sandbox-engine.min.js?url";
 import "three-live/xr";
 import { rayAt } from "../../room-makeover/src/pick.ts";
 import { arPlay } from "./ar.ts";
-import { type Floor, Game, type Ray } from "./game.ts";
-import { hud, type Result, result } from "./hud.ts";
+import type { Floor, Ray } from "./game.ts";
+import { Play, ROOM, type Sound } from "./play.ts";
 import { sceneCode } from "./scene.ts";
-import { RATE, type SoundName, sound } from "./sound.ts";
-import { type Pose, View } from "./view.ts";
+import { RATE, sound } from "./sound.ts";
+import type { Pose } from "./view.ts";
 
 ThreeLiveElement.sandboxEngineSrc = new URL(engineUrl, location.href).href;
 
@@ -19,23 +19,15 @@ const start = get<HTMLButtonElement>("start");
 const ar = get<HTMLButtonElement>("ar");
 const mute = get<HTMLButtonElement>("mute");
 
-const HOW: Result = {
-  title: "ほこりとり60",
-  score: "",
-  lines: ["60秒、近づいてくるほこりを押して取る。", "続けて取ると点が増える。大きいのは3回。"],
-};
-/** カメラを使わない時に、遊ぶ人がいる所 */
-const SEAT: Floor = { x: 0, z: 1.35 };
-
-const view = new View();
-let game: Game | undefined;
+const play = new Play(Number(localStorage.getItem(KEY)) || 0);
 let inAR = false;
+/** ARでは、床に置くまで始められない */
 let playable = false;
 let overAt = 0;
 
 const audio = new AudioContext();
 let muted = false;
-function play(name: SoundName, combo = 0): void {
+function ring({ name, combo }: Sound): void {
   if (muted || audio.state !== "running") return;
   const wave = sound(name, combo);
   const buffer = audio.createBuffer(1, wave.length, RATE);
@@ -45,23 +37,28 @@ function play(name: SoundName, combo = 0): void {
   source.start();
 }
 
-function card({ title, score, lines }: Result, startLabel = "はじめる"): void {
-  get("card").hidden = false;
-  get("title").textContent = title;
-  get("total").textContent = score;
-  get("total").hidden = score === "";
+/** 説明や結果の紙を出す。遊んでいる間は隠す。 */
+function card(): void {
+  const { card, state } = play;
+  document.body.dataset.state = state;
+  get("card").hidden = !card;
+  get("tape").hidden = get("score").hidden = state === "ready";
+  if (!card) return;
+  get("title").textContent = card.title;
+  get("total").textContent = card.score;
+  get("total").hidden = card.score === "";
   get("lines").replaceChildren(
-    ...lines.map((text) => Object.assign(document.createElement("li"), { textContent: text })),
+    ...card.lines.map((text) => Object.assign(document.createElement("li"), { textContent: text })),
   );
-  start.textContent = startLabel;
-  ar.hidden = inAR;
+  start.textContent = card.button;
+  start.disabled = !playable;
 }
 
 /** 計算した置き場所を、three-liveが描いている物へ写す。 */
 function draw(): void {
   const meshes = element.viewer?.meshes;
   if (!meshes) return;
-  const byName = new Map<string, Pose>(view.poses.map((p) => [p.name, p]));
+  const byName = new Map<string, Pose>(play.view.poses.map((p) => [p.name, p]));
   for (const { name, transform: t } of meshes) {
     const p = byName.get(name ?? "");
     if (!p) continue;
@@ -72,61 +69,51 @@ function draw(): void {
   element.viewer?.requestRender();
 }
 
-function begin(): void {
+function begin(player: Floor = ROOM.seat): void {
   if (!playable) return;
   void audio.resume();
-  // 縦長の画面では左右が狭いので、出てくる広さも狭める
-  const { clientWidth, clientHeight } = element;
-  const spread = inAR ? 0.7 : Math.min(0.5, 0.33 * (clientWidth / clientHeight));
-  game = new Game(Date.now(), SEAT, spread);
-  get("card").hidden = true;
-  get("tape").hidden = get("score").hidden = false;
-  document.body.dataset.state = "playing";
+  const aspect = inAR ? undefined : element.clientWidth / element.clientHeight;
+  play.begin(Date.now(), player, aspect);
+  card();
 }
 
-function finish(done: Game): void {
+function finish(): void {
   overAt = performance.now();
-  const best = Number(localStorage.getItem(KEY)) || 0;
-  card(result(done, best), "もう一度");
+  card();
   try {
-    localStorage.setItem(KEY, String(Math.max(best, done.score)));
+    localStorage.setItem(KEY, String(play.best));
   } catch {
     // 残せない設定のブラウザでも、遊ぶことはできる
   }
-  document.body.dataset.state = "over";
 }
 
 let last = performance.now();
 function frame(player: Floor): void {
   const now = performance.now();
-  const seconds = Math.min(0.25, (now - last) / 1000);
+  const seconds = (now - last) / 1000;
   last = now;
-  if (!game) return;
-  for (const event of game.step(seconds, player)) {
-    play(event.type, event.type === "take" ? event.combo : 0);
-    if (event.type === "take")
-      view.burst(event.slot, game.dust[event.slot]?.kind === "big" ? 9 : 5);
-    if (event.type === "hit") view.burst(event.slot, 3);
-    if (event.type === "end") finish(game);
+  if (play.state === "ready") return;
+  for (const s of play.frame(seconds, player)) {
+    ring(s);
+    if (s.name === "end") finish();
   }
-  view.update(game, seconds);
   draw();
-  const text = hud(game);
+  const text = play.hud;
+  if (!text) return;
   get("sheet").style.transform = `scaleX(${text.left})`;
   for (const id of ["seconds", "score", "combo"] as const) get(id).textContent = text[id];
 }
 function pageFrame(): void {
-  if (!inAR) frame(SEAT);
+  if (!inAR) frame(ROOM.seat);
   requestAnimationFrame(pageFrame);
 }
 
-const shoot = (ray: Ray): void => game?.shoot(ray);
 element.addEventListener("pointerdown", (e) => {
   if (inAR) return;
   const box = element.getBoundingClientRect();
   const { theta, phi, radius } = element.getCameraOrbit();
   const { x, y, z } = element.getCameraTarget();
-  shoot(
+  play.shoot(
     rayAt(
       { theta, phi, radius, target: [x, y, z], fov: element.getFieldOfView() },
       ((e.clientX - box.left) / box.width) * 2 - 1,
@@ -135,40 +122,44 @@ element.addEventListener("pointerdown", (e) => {
     ),
   );
 });
-start.addEventListener("click", begin);
+start.addEventListener("click", () => begin(where));
 mute.addEventListener("click", () => {
   muted = !muted;
   mute.setAttribute("aria-pressed", String(muted));
 });
 
-async function build(): Promise<void> {
-  game = undefined;
-  view.wait();
-  get("tape").hidden = get("score").hidden = true;
+/** 形を作り直して、始まるのを待つ。 */
+async function build(line?: string): Promise<void> {
+  playable = false;
+  play.ready(line === undefined ? undefined : [line]);
+  card();
   get("combo").textContent = "";
-  await element.executeScript(sceneCode(view.poses, !inAR));
+  await element.executeScript(sceneCode(play.view.poses, !inAR));
   playable = !inAR;
-  start.disabled = false;
-  document.body.dataset.state = "ready";
+  card();
+  document.body.dataset.built = "yes";
 }
 
+/** 遊ぶ人の、今の位置 */
+let where: Floor = ROOM.seat;
 const arGame = arPlay({
   active: () => inAR,
   overlay: hudRoot,
   placed: () => {
     playable = true;
-    card({
-      ...HOW,
-      lines: ["もう一度押すと始まる。", "ほこりを画面で押すか、向けて引き金を引く。"],
-    });
+    play.ready(["もう一度押すと始まる。", "ほこりを画面で押すか、向けて引き金を引く。"]);
+    card();
   },
   // 画面を重ねられないゴーグルでも始められるように、ボタンでなくてもよいことにする
-  select: (ray, overlay) => {
-    const waited = performance.now() - overAt > 1500;
-    if (!game || (game.over && !overlay && waited)) begin();
-    else if (!game.over) shoot(ray);
+  select: (ray: Ray, overlay) => {
+    const again = play.state === "over" && !overlay && performance.now() - overAt > 1500;
+    if (play.state === "ready" || again) begin(where);
+    else play.shoot(ray);
   },
-  frame,
+  frame: (player) => {
+    where = player;
+    frame(player);
+  },
 });
 ThreeLiveElement.registerPlugin(arGame.plugin);
 // 重ねたボタンを押した時に、後ろのほこりも叩いたことにしない
@@ -178,32 +169,26 @@ hudRoot.addEventListener("beforexrselect", (e) => {
 
 const webxr = async (): Promise<boolean> =>
   (await navigator.xr?.isSessionSupported("immersive-ar").catch(() => false)) ?? false;
-async function leaveAR(): Promise<void> {
+async function leaveAR(line?: string): Promise<void> {
   if (!inAR) return;
   inAR = false;
+  where = ROOM.seat;
   get("leave").hidden = true;
-  await build();
-  card(HOW);
+  ar.hidden = false;
+  await build(line);
 }
 ar.addEventListener("click", async () => {
   void audio.resume();
-  ar.disabled = true;
   inAR = true;
-  card({ ...HOW, lines: ["床を写して、1回押すと、ほこりたちを置ける。"] });
+  ar.hidden = true;
   get("leave").hidden = false;
   try {
-    await build();
-    start.disabled = true;
+    await build("床を写して、1回押すと、ほこりたちを置ける。");
     const { success, error } = await element.activateAR();
     if (!success) throw error ?? new Error("ARを開けない");
   } catch (error) {
-    await leaveAR();
-    card({
-      ...HOW,
-      lines: [`カメラを開けません（${error instanceof Error ? error.message : error}）`],
-    });
+    await leaveAR(`カメラを開けません（${error instanceof Error ? error.message : error}）`);
   }
-  ar.disabled = false;
 });
 get("leave").addEventListener("click", arGame.leave);
 element.addEventListener("ar-status", (e) => {
@@ -211,8 +196,9 @@ element.addEventListener("ar-status", (e) => {
   if (status === "not-presenting") void leaveAR();
 });
 
+element.setAttribute("camera-target", ROOM.target.map((v) => `${v}m`).join(" "));
+element.setAttribute("camera-orbit", `0deg ${ROOM.tilt}deg ${ROOM.distance}m`);
+element.setAttribute("field-of-view", `${ROOM.fov}deg`);
 await build();
-card(HOW);
-if (await webxr()) ar.disabled = false;
-else ar.hidden = true;
+ar.hidden = !(await webxr());
 requestAnimationFrame(pageFrame);
