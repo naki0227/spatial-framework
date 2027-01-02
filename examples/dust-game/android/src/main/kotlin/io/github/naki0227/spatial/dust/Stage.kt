@@ -47,6 +47,8 @@ internal class Stage(private val activity: Activity, private val model: GameMode
 
     init {
         addView(picture)
+        activity.intent.getStringExtra("shadows")?.let(renderer::setShadowMaps) // TMP
+        renderer.setExposure(activity.intent.getFloatExtra("exposure", 1f)) // TMP
     }
 
     suspend fun load(camera: Boolean) {

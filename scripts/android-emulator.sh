@@ -18,6 +18,16 @@ shot() { adb exec-out screencap -p >"$out/$1.png"; }
 
 adb install -r examples/dust-game/android/build/outputs/apk/debug/dust-game-debug.apk
 adb logcat -c
+# TMP: 明るさの原因を調べる
+for v in "" "--es shadows off" "--ef exposure 2.0" "--es shadows off --ef exposure 1.5"; do
+  adb logcat -c; adb shell am force-stop "$app"; adb shell am start -W -n "$app/.MainActivity" $v >/dev/null
+  wait_for "state ready" 60; sleep 8; shot probe
+  echo "PROBE [$v]"
+  for at in "wall 50 12" "shelf 42 32" "floor 8 72" "rug 30 60" "under 50 42"; do set -- $at
+    convert "$out/probe.png" -gravity NorthWest -crop "3%x1%+$((1080 * $2 / 100))+$((2400 * $3 / 100))" +repage -resize 1x1! -format "$1 %[fx:int(255*r)],%[fx:int(255*g)],%[fx:int(255*b)]\n" info:
+  done
+done
+adb shell am force-stop "$app"; adb logcat -c
 adb shell am start -W -n "$app/.MainActivity" --ez demo true
 wait_for "state playing" 120
 sleep 12
