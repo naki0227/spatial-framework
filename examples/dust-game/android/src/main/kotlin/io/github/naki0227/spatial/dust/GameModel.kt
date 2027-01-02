@@ -33,9 +33,12 @@ internal class GameModel(context: Context) {
     suspend fun scene(camera: Boolean) = JSONObject(ask("app.scene(${!camera})"))
 
     fun ready(line: String? = null) = later("app.ready(${line?.let(JSONObject::quote) ?: ""})")
+    /** 試験用。決めると、ほこりの出方が毎回同じになる */
+    var seed: Long? = null
+
     /** @param aspect カメラの中で遊ぶ時は渡さない */
     fun begin(x: Float, z: Float, aspect: Float?) {
-        val seed = System.currentTimeMillis() / 1000
+        val seed = seed ?: (System.currentTimeMillis() / 1000)
         later("app.begin($seed, $x, $z${aspect?.let { ", $it" } ?: ""})")
     }
     fun shoot(from: FloatArray, direction: FloatArray) =
