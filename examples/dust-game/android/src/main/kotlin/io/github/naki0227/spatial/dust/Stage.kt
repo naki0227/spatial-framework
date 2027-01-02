@@ -47,8 +47,8 @@ internal class Stage(private val activity: Activity, private val model: GameMode
 
     init {
         addView(picture)
-        activity.intent.getStringExtra("shadows")?.let(renderer::setShadowMaps) // TMP
-        renderer.setExposure(activity.intent.getFloatExtra("exposure", 1f)) // TMP
+        // そのままだとWebより暗い（壁が163、Webは198）。エミュレータで測り、じゅうたんと壁の差が小さくなる値にした
+        renderer.setExposure(1.8f)
     }
 
     suspend fun load(camera: Boolean) {
