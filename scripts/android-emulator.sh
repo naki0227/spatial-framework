@@ -21,11 +21,12 @@ adb logcat -c
 adb shell am start -W -n "$app/.MainActivity" --ez demo true
 # アプリは、ほこりが初めて近くに来た所で60秒止まる。遅いエミュレータでも同じ場面が写る
 wait_for "near" 180
-# 遅いエミュレータでは、最初の絵が出るのも遅い。じゅうたんの色が出るまで撮り直す（出なければ下の検査で失敗する）
+# 遅いエミュレータでは、最初の絵が出るのも遅い。床の色が出るまで撮り直す（出なければ下の検査で失敗する）。
+# じゅうたんの色は、絵が出る前の背景の色と近く、目印にならない
 for _ in $(seq 10); do
   shot playing
   convert "$out/playing.png" -resize 900x900 -type TrueColor "BMP3:$out/playing.bmp"
-  node scripts/has-color.mjs "$out/playing.bmp" 201,214,220 && break
+  node scripts/has-color.mjs "$out/playing.bmp" 230,216,195 && break
   sleep 3
 done
 wait_for "state over" 480
