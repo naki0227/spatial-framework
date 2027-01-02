@@ -105,18 +105,31 @@ test("何もない所を動かすと見る向きが変わり、家具を足し�
   await ready(page);
   const theta = () =>
     page.evaluate(() => document.querySelector("three-live")?.getCameraOrbit().theta ?? 0);
+  /** 指を離した後も少し滑る。遅い機械では長くかかるので、止まるまで待つ。 */
+  const settled = async (): Promise<number> => {
+    let last = Number.NaN;
+    await expect
+      .poll(
+        async () => {
+          const [before, now] = [last, await theta()];
+          last = now;
+          return Math.abs(now - before);
+        },
+        { intervals: [200] },
+      )
+      .toBeLessThan(1e-4);
+    return last;
+  };
   const [first, items] = [await theta(), await layout(page)];
   await page.mouse.move(60, 60);
   await page.mouse.down();
   await page.mouse.move(260, 60, { steps: 8 });
   await page.mouse.up();
-  await page.waitForTimeout(600);
-  const turned = await theta();
+  const turned = await settled();
   expect(Math.abs(turned - first)).toBeGreaterThan(0.2);
   expect(await layout(page)).toEqual(items);
   await press(page, "＋ランプ");
-  await page.waitForTimeout(300);
-  expect(await theta()).toBeCloseTo(turned, 1);
+  expect(await settled()).toBeCloseTo(turned, 2);
 });
 
 test("ARで家具を1つだけ動かし、閉じるとページの配置に残る", async ({ page }) => {
