@@ -18,7 +18,8 @@
 - [x] three-liveへ、Android XRの両手の拡縮（[#705](https://github.com/google/three-live/pull/705)）、visionOSで物を面に置く機能（[#706](https://github.com/google/three-live/pull/706)）、AI向けの説明書の直し（[#707](https://github.com/google/three-live/pull/707)、[#710](https://github.com/google/three-live/pull/710)）を出した。2027-01-02にマージ。実機は未確認
 - [x] three-liveへ、AI向けの説明書の数字の直し（[#711](https://github.com/google/three-live/pull/711)）を出した。2027-01-02にマージ
 - [x] three-liveで、実寸の模様替え（`examples/room-makeover`）を作った。模擬環境で確認し、実機は未確認（[実験11](experiments/11-room-makeover.md)）
-- [ ] three-liveへ、模様替えで見つけた不具合の直しを出す: 素材が複数ある物を掴むとばらばらになる、`<three-live>` のARで床に吸い付けると25 cm沈む
+- [x] three-liveへ、`<three-live>` のARで床に吸い付けると25 cm沈む不具合の直し（[#712](https://github.com/google/three-live/pull/712)）を出した。2027-01-02にマージ。模擬環境で確認し、実機は未確認
+- [ ] three-liveへ、素材が複数ある物を掴むとばらばらになる不具合（[#713](https://github.com/google/three-live/issues/713)）の直しを出す。担当者の勧めた方針（表示の中心部分で1つの物にまとめる）で作り、試験は合格。本人がPRを出すのを待っている
 - [ ] three-liveへ、スマホのARで物を1つずつ指で動かす機能を、先にissueで相談する
 - [ ] three-liveの実機の確認を待つ（担当者がAndroid XRで、両手の拡縮の感触を見る予定）。違和感があれば直す
 - [x] three-liveへ、ヘッドセット専用の対応表（[#658](https://github.com/google/three-live/pull/658)）と、visionOSの面の検出の部品（[#659](https://github.com/google/three-live/pull/659)）を出した。2027-01-01にマージ。面の検出は単体試験だけで、本物の面は実機でしか確かめられない
